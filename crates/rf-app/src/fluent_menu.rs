@@ -28,6 +28,9 @@ use crate::glass_watch::{self, PopupGlass};
 use crate::liquid::{self, Glide, Metrics};
 use crate::theme::{self, Palette};
 
+mod tree;
+mod tree_search;
+
 pub type Run = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(Clone)]
@@ -348,6 +351,8 @@ pub struct MenuView {
     /// Per level: its whole height fitted the area it was laid out in (`layout`), so it never scrolls, whatever the window
     /// made of that height (see `level_scrolls`).
     fits: RefCell<Vec<bool>>,
+    /// The file list's menu: searched, with submenus opening in place (`tree`). `None`: the flyout menu.
+    tree: Option<tree::TreeState>,
 }
 
 /// Popup mode: each level is a borderless Acrylic window (the material of Windows 11 menus),
@@ -405,26 +410,28 @@ fn host(cx: &App) -> Option<HostState> {
 
 /// Opens `menu` at `pos` (window coordinates), replacing any open menu.
 pub fn show(menu: Menu, pos: Point<Pixels>, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
-    show_ex(menu, pos, None, false, false, None, 0., false, window, cx)
+    show_ex(menu, pos, None, false, false, None, 0., false, window, cx, None)
 }
 
 /// Opens a file-list context menu with Explorer-style icons when its theme is enabled.
 pub fn show_context(menu: Menu, pos: Point<Pixels>, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
     let explorer_context = cx.global::<crate::settings::Settings>().windows_file_explorer_theme;
-    show_ex(menu, pos, None, explorer_context, false, None, 0., false, window, cx)
+    show_ex(menu, pos, None, explorer_context, false, None, 0., false, window, cx, None)
 }
 
-/// [`show_context`] with the lazy submenu `hold` held back from the start (see [`MenuView::hold_back`]): taken out before the menu's
-/// window is made, so the window does not open with the row's height and then shrink (issue 368).
-pub fn show_context_holding(menu: Menu, pos: Point<Pixels>, hold: &'static str, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
+/// The right-click menu of files and folders: searchable, with submenus that open in place and starred commands on top. `names`
+/// are the selection's and the folder's, which commands carry in their titles; the lazy submenu `hold` is held back from the
+/// start (see [`MenuView::hold_back`]): taken out before the menu's window is made, so the window does not open with the row's
+/// height and then shrink (issue 368).
+pub fn show_file_menu(menu: Menu, pos: Point<Pixels>, names: Vec<String>, hold: Option<&'static str>, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
     let explorer_context = cx.global::<crate::settings::Settings>().windows_file_explorer_theme;
-    show_ex(menu, pos, None, explorer_context, false, Some(hold), 0., false, window, cx)
+    show_ex(menu, pos, None, explorer_context, false, hold, 0., false, window, cx, Some(names))
 }
 
 /// Opens a file-list context menu with the original app icons.
 pub fn show_context_original_icons(menu: Menu, pos: Point<Pixels>, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
     let explorer_context = cx.global::<crate::settings::Settings>().windows_file_explorer_theme;
-    show_ex(menu, pos, None, explorer_context, true, None, 0., false, window, cx)
+    show_ex(menu, pos, None, explorer_context, true, None, 0., false, window, cx, None)
 }
 
 /// Desktop menus match the Dock's popups in Automatic mode: glass even when their own window has none, and no glass while the Dock
@@ -433,7 +440,7 @@ pub fn show_context_original_icons(menu: Menu, pos: Point<Pixels>, window: &mut 
 pub fn show_on_desktop(menu: Menu, pos: Point<Pixels>, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
     use crate::dock::look;
     let glass = desktop_glass(crate::settings::glass_available(), look::plain(), look::popup_no_glass());
-    show_ex(menu, pos, Some(glass), false, false, None, 0., false, window, cx)
+    show_ex(menu, pos, Some(glass), false, false, None, 0., false, window, cx, None)
 }
 
 /// Whether the desktop's menus ask for glass. A plain Dock ("Solid background", Performance mode) starts none for its popups, and a
@@ -446,20 +453,20 @@ fn desktop_glass(available: bool, plain: bool, popup_no_glass: bool) -> bool {
 /// A menu of the Alt+Tab switcher: on glass in Automatic mode, even when its own window has no glass.
 #[cfg(windows)]
 pub fn show_on_glass(menu: Menu, pos: Point<Pixels>, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
-    show_ex(menu, pos, Some(crate::settings::glass_available()), false, false, None, 0., false, window, cx)
+    show_ex(menu, pos, Some(crate::settings::glass_available()), false, false, None, 0., false, window, cx, None)
 }
 
 /// [`show_on_glass`] without taking the foreground: while Alt is held, the hooked switcher
 /// never activates, so a focused menu would steal the foreground from whatever is behind it.
 #[cfg(windows)]
 pub fn show_on_glass_passive(menu: Menu, pos: Point<Pixels>, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
-    show_ex(menu, pos, Some(crate::settings::glass_available()), false, false, None, 0., true, window, cx)
+    show_ex(menu, pos, Some(crate::settings::glass_available()), false, false, None, 0., true, window, cx, None)
 }
 
 /// [`show`] at least `width` wide: a menu of long names (Windows Terminal's profiles, "Developer Command Prompt for VS 18") that
 /// the usual width would cut short. Its submenus are as wide.
 pub fn show_wide(menu: Menu, pos: Point<Pixels>, width: f32, window: &mut Window, cx: &mut App) -> Entity<MenuView> {
-    show_ex(menu, pos, None, false, false, None, width, false, window, cx)
+    show_ex(menu, pos, None, false, false, None, width, false, window, cx, None)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -474,6 +481,7 @@ fn show_ex(
     passive: bool,
     window: &mut Window,
     cx: &mut App,
+    tree_names: Option<Vec<String>>,
 ) -> Entity<MenuView> {
     if host(cx).is_some() {
         close(window, cx);
@@ -509,6 +517,10 @@ fn show_ex(
         glides: RefCell::new(BTreeMap::new()),
         scrolls: RefCell::new(Vec::new()),
         fits: RefCell::new(Vec::new()),
+        tree: tree_names.map(|names| {
+            let prefs = &cx.global::<crate::settings::Settings>().menu;
+            tree::TreeState::new(names, prefs.starred_commands.clone(), prefs.glow)
+        }),
     });
     if let Some(key) = hold {
         view.update(cx, |m, _| m.hold_back(key));
@@ -984,7 +996,8 @@ fn sync_popups(view: &Entity<MenuView>, cx: &mut App) -> bool {
     let mut have = have;
     // (only with no submenu beside it and not for a passive menu: the resize brings the window to the front. App-drawn glass is made
     // for the size its window has.)
-    if have.len() == 1 && wanted.len() == 1 && !passive && !surface.glass() && grows_in_place(&have[0].1, &wanted[0]) {
+    let tree = view.read(cx).tree.is_some();
+    if have.len() == 1 && wanted.len() == 1 && !passive && !surface.glass() && (grows_in_place(&have[0].1, &wanted[0]) || (tree && have[0].1 != wanted[0])) {
         // (`set_bounds` takes the whole window as it was made; `resize` would add the frame's pixels to it)
         let bounds = wanted[0].bounds;
         if have[0].0.update(cx, |_, window, _| window.set_bounds(bounds, None)).is_ok() {
@@ -1086,6 +1099,24 @@ fn open_level(
     }
 }
 
+/// Where the pointer is in `window`'s coordinates, also when it is outside it.
+#[cfg(windows)]
+fn pointer_in(window: &Window) -> Option<Point<Pixels>> {
+    let (x, y) = rf_win::dock::panel::cursor()?;
+    let mut r = windows::Win32::Foundation::RECT::default();
+    let hwnd = windows::Win32::Foundation::HWND(crate::look::window::hwnd_of(window) as *mut _);
+    // SAFETY: a plain read of a live window's rectangle.
+    unsafe { windows::Win32::UI::WindowsAndMessaging::GetWindowRect(hwnd, &mut r).ok()? };
+    let scale = window.scale_factor();
+    Some(point(px((x - r.left) as f32 / scale), px((y - r.top) as f32 / scale)))
+}
+
+/// (There are no pop-up menus off Windows: see `in_window_menus`.)
+#[cfg(not(windows))]
+fn pointer_in(window: &Window) -> Option<Point<Pixels>> {
+    Some(window.mouse_position())
+}
+
 /// One level of a popup menu, filling its own Acrylic window.
 struct LevelView {
     menu: Entity<MenuView>,
@@ -1137,6 +1168,25 @@ impl LevelView {
         }
         let glass = surface.glass().then(|| PopupGlass::start(crate::look::window::hwnd_of(window), dark));
         let watch = glass.is_some().then(|| glass_watch::watch(cx, |this: &mut Self| this.glass.as_mut()));
+        // the light reaches past the panel's edge, and a pop-up window hears nothing of a pointer outside it: it is asked for, at
+        // the screen's pace and only while this window lives
+        if menu.read(cx).tree.is_some() {
+            cx.spawn_in(window, async move |this, cx| {
+                loop {
+                    cx.background_executor().timer(Duration::from_millis(16)).await;
+                    let alive = this.update_in(cx, |this: &mut Self, window, cx| {
+                        let at = pointer_in(window);
+                        if this.menu.read(cx).set_pointer(at) {
+                            cx.notify();
+                        }
+                    });
+                    if alive.is_err() {
+                        return;
+                    }
+                }
+            })
+            .detach();
+        }
         Self { menu, level, surface, passive, focus, glass, _watch: watch, _subs: subs }
     }
 }
@@ -1599,6 +1649,10 @@ impl MenuView {
     }
 
     fn on_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if self.tree.is_some() {
+            self.tree_key(ev, window, cx);
+            return;
+        }
         // Right goes into a submenu and Left out of it; the other way round where submenus open to the left. (The quick search's menu
         // has none: there Right opens the menu and Left closes it.)
         let key = match ev.keystroke.key.as_str() {
@@ -1728,7 +1782,7 @@ impl MenuView {
                     .text_color(if q.enabled { p.text } else { p.text_tertiary })
                     .when(q.enabled, |d| {
                         d.hover(|s| s.bg(p.menu_hover_fill()).text_color(p.menu_hover_ink()))
-                            .active(|s| s.bg(p.pressed))
+                            .active(|s| s.bg(p.press_fill()))
                             .on_click(cx.listener(move |_, _, window, cx| run_in_main(run.clone(), window, cx)))
                     })
                     .child(if self.original_icons {
@@ -1844,7 +1898,7 @@ impl MenuView {
                     .h(px(m.row_h))
                     .flex_shrink_0()
                     // (the liquid highlight is the capsule behind the rows, not a fill of the row)
-                    .when(!self.surface.glass(), |d| d.rounded(px(4.)).when(highlighted && enabled, |d| d.bg(p.menu_hover_fill())).when(enabled, |d| d.active(|s| s.bg(p.pressed))))
+                    .when(!self.surface.glass(), |d| d.rounded(px(4.)).when(highlighted && enabled, |d| d.bg(p.menu_hover_fill())).when(enabled, |d| d.active(|s| s.bg(p.press_fill()))))
                     .on_hover(cx.listener(move |m, on: &bool, _, cx| {
                         if *on {
                             m.hover_row(level, ix, false, cx)
@@ -1867,7 +1921,7 @@ impl MenuView {
                         .items_center()
                         .rounded(px(if self.surface.glass() { m.hl_h / 2.0 } else { 4.0 }))
                         .hover(|d| d.bg(p.menu_hover_fill()).text_color(p.menu_hover_ink()))
-                        .active(|d| d.bg(p.pressed))
+                        .active(|d| d.bg(p.press_fill()))
                         .map(|d| if crate::settings::compact_menus() { d.text_size(compact_text()) } else { d.text_sm() })
                         .text_color(p.text)
                         .child(div().w(icon_size()).flex_shrink_0().flex().items_center().justify_center().child(lucide_menu_icon(h.icon, self.windows_icons, self.original_icons, None)))
@@ -2027,7 +2081,7 @@ fn side_button(level: usize, ix: usize, s: &Side, p: &Palette, cx: &mut Context<
         .items_center()
         .justify_center()
         .cursor_pointer()
-        .hover(|d| d.bg(p.pressed))
+        .hover(|d| d.bg(p.press_fill()))
         .child(div().relative().size(px(16.)).child(Icon::new(s.icon).size(icon::MD).text_color(accent)).children(shimmer))
         .tooltip(move |_, cx| menu_tooltip(tip.clone(), cx))
         // (the row under it must not take the press as its own)
@@ -2039,22 +2093,9 @@ fn side_button(level: usize, ix: usize, s: &Side, p: &Palette, cx: &mut Context<
         .into_any_element()
 }
 
-/// `side`: `None` when the level has no side column, `Some(None)` for a row of such a level without a button of its own.
-#[allow(clippy::too_many_arguments)]
-fn row_content(
-    label: SharedString,
-    icon: MenuIcon,
-    hint: Option<SharedString>,
-    sub: bool,
-    enabled: bool,
-    tick: liquid::TickSlot,
-    side: Option<Option<AnyElement>>,
-    p: &Palette,
-    explorer_context: bool,
-    original_icons: bool,
-    cx: &mut App,
-) -> AnyElement {
-    let icon_el: AnyElement = match icon {
+/// A row's picture, in either menu.
+fn icon_element(icon: &MenuIcon, enabled: bool, p: &Palette, explorer_context: bool, original_icons: bool, cx: &mut App) -> AnyElement {
+    match icon.clone() {
         MenuIcon::None => div().into_any_element(),
         MenuIcon::Lucide(l) => {
             let tint = (!original_icons && explorer_context).then(|| explorer_icon_color(l, p.dark)).flatten();
@@ -2073,7 +2114,25 @@ fn row_content(
             }
         }
         MenuIcon::Dot(c) => div().size(px(sized(10.))).rounded_full().bg(c).into_any_element(),
-    };
+    }
+}
+
+/// `side`: `None` when the level has no side column, `Some(None)` for a row of such a level without a button of its own.
+#[allow(clippy::too_many_arguments)]
+fn row_content(
+    label: SharedString,
+    icon: MenuIcon,
+    hint: Option<SharedString>,
+    sub: bool,
+    enabled: bool,
+    tick: liquid::TickSlot,
+    side: Option<Option<AnyElement>>,
+    p: &Palette,
+    explorer_context: bool,
+    original_icons: bool,
+    cx: &mut App,
+) -> AnyElement {
+    let icon_el = icon_element(&icon, enabled, p, explorer_context, original_icons, cx);
     // Compact menus: Windows' 12 px text, the label 36 px from the edge. A row's side button stands at its end, before the shortcut,
     // instead of in the leading column, which is then there only for the ticks of a level that has them.
     let compact = crate::settings::compact_menus();
@@ -2129,6 +2188,9 @@ fn lucide_menu_icon(icon: L, explorer_context: bool, original_icons: bool, tint:
 impl MenuView {
     /// The width of every level: the usual one, or more for a menu opened with [`show_wide`].
     fn width(&self) -> f32 {
+        if self.tree.is_some() {
+            return tree::width().max(self.min_w);
+        }
         menu_w().max(self.min_w)
     }
 
@@ -2143,6 +2205,9 @@ impl MenuView {
     /// mean positions are computed, not measured, so cascading submenus flip left / move up
     /// before the first frame.
     fn layout(&self, area: Bounds<Pixels>, anchor: Point<Pixels>) -> Vec<Bounds<Pixels>> {
+        if self.tree.is_some() {
+            return self.tree_layout(area, anchor);
+        }
         let levels = self.levels();
         let m = liquid::metrics(self.surface.glass());
         let (ax, ay) = (f32::from(area.origin.x), f32::from(area.origin.y));
@@ -2211,6 +2276,9 @@ impl MenuView {
 
     /// Content of one level (quick row + rows), scrolling when taller than `max_h`.
     fn render_level(&self, lv: usize, items: &Rc<Vec<Item>>, p: &Palette, max_h: Option<f32>, cx: &mut Context<Self>) -> AnyElement {
+        if self.tree.is_some() {
+            return self.render_tree(p, max_h, cx);
+        }
         let m = liquid::metrics(self.surface.glass());
         let quick = lv == 0 && !self.quick.is_empty();
         let full = level_height(items, quick, &m);
@@ -2299,6 +2367,11 @@ impl Render for MenuView {
             .id("menu-layer")
             .absolute()
             .inset_0()
+            .on_mouse_move(cx.listener(|m, ev: &MouseMoveEvent, _, cx| {
+                if m.set_pointer(Some(ev.position)) {
+                    cx.notify();
+                }
+            }))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(|m, ev: &KeyDownEvent, window, cx| m.on_key(ev, window, cx)))
             // click-away

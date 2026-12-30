@@ -258,7 +258,8 @@ impl FolderView {
             if background {
                 menu.items.push(Item::action(t!("Yenile"), icon(L::RotateCw), act(&me, |v, _, cx| v.refresh(cx))));
             }
-            fluent_menu::show_context(menu, window.mouse_position(), window, cx);
+            let names = variable_names(&self.selection_paths(), std::path::Path::new(""));
+            fluent_menu::show_file_menu(menu, window.mouse_position(), names, None, window, cx);
             return;
         }
         // Linux: a share of a server has no path before it is connected, so the menus below took a click on one for the background
@@ -274,7 +275,7 @@ impl FolderView {
                     menu.items.push(Item::action(t!("Kenar çubuğuna sabitle"), icon(L::Pin), act(&me, move |v, _, cx| v.pin(PathBuf::from(&address), cx))));
                 }
             }
-            fluent_menu::show_context(menu, window.mouse_position(), window, cx);
+            fluent_menu::show_file_menu(menu, window.mouse_position(), Vec::new(), None, window, cx);
             return;
         }
         if matches!(self.location(), rf_core::history::Location::Shell { .. }) {
@@ -321,11 +322,8 @@ impl FolderView {
         // the row is there from the start (issue 5948).
         let more_key = more_kind(background, &items);
         let inline_more = !cx.global::<crate::settings::Settings>().menu.shell_submenu;
-        let menu_view = if hold_more(inline_more, &more_key) {
-            fluent_menu::show_context_holding(menu, pos, "more", window, cx)
-        } else {
-            fluent_menu::show_context(menu, pos, window, cx)
-        };
+        let hold = hold_more(inline_more, &more_key).then_some("more");
+        let menu_view = fluent_menu::show_file_menu(menu, pos, variable_names(&items, &dir), hold, window, cx);
         if !background {
             self.prepare_again_after(&menu_view, items.clone(), cx);
         }
@@ -3554,11 +3552,8 @@ impl FolderView {
         }
         // on the background "more" is held back until non-empty shell verbs arrive, so virtual folders with no background menu never
         // flash "Show more options" or leave a failed placeholder at the end (issues 368, 1084)
-        let menu_view = if background {
-            fluent_menu::show_context_holding(menu, window.mouse_position(), "more", window, cx)
-        } else {
-            fluent_menu::show_context(menu, window.mouse_position(), window, cx)
-        };
+        let names = variable_names(&items, std::path::Path::new(""));
+        let menu_view = fluent_menu::show_file_menu(menu, window.mouse_position(), names, background.then_some("more"), window, cx);
         let target = match items.as_slice() {
             [] => ShellTarget::Background(PathBuf::from(&parsing)),
             [one] => ShellTarget::One(one.clone()),

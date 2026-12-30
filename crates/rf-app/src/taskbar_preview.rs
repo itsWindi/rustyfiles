@@ -170,8 +170,8 @@ impl Render for BarPreview {
                     .gap(px(3.))
                     .rounded(theme::RADIUS_SM)
                     .when(active, |d| d.bg(p.hover))
-                    .hover(|s| s.bg(p.hover))
-                    .active(|s| s.bg(p.pressed))
+                    .hover(|s| s.bg(p.hover_fill()))
+                    .active(|s| s.bg(p.press_fill()))
                     .tooltip(move |_, cx| {
                         let Some(group) = bar.upgrade().and_then(|b| b.read(cx).groups.get(ix)) else { return cx.new(|_| gpui::EmptyView).into() };
                         let tip = group.windows.iter().map(|w| w.title.as_str()).collect::<Vec<_>>().join("\n");

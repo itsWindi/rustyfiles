@@ -960,6 +960,12 @@ pub struct MenuPrefs {
     /// Programs' commands left out one by one (Settings › Menu › "Hidden commands"), by name: without access keys, a trailing
     /// ellipsis or case, as `ctx_menu::plain_title` gives it.
     pub hidden_commands: Vec<String>,
+    /// Commands starred in the file menu, shown at its top, in the order they were starred.
+    pub starred_commands: Vec<String>,
+    /// The file menu's soft light around the pointer.
+    pub glow: bool,
+    /// Hover and selection highlights in the accent colour, everywhere (not only in menus).
+    pub accent_hover: bool,
     /// A right click opens Windows' classic menu (the one Shift+right-click gives) instead of ours: for those who set Windows 11 to
     /// the classic menu everywhere (Discord, 2026-11-29).
     pub always_classic: bool,
@@ -1017,6 +1023,9 @@ impl Default for MenuPrefs {
             prefer_classic_commands: false,
             program_commands: ProgramCommands::Both,
             hidden_commands: Vec::new(),
+            starred_commands: Vec::new(),
+            glow: true,
+            accent_hover: true,
             always_classic: false,
             shift_classic: false,
             home_recent_own_menu: false,
@@ -3143,7 +3152,7 @@ impl Default for Settings {
             grid_lines: GridLines::Off,
             size_column_unit: SizeUnit::Auto,
             selection_accent: 0,
-            scroll_past_end: false,
+            scroll_past_end: true,
             heatmap: false,
             heatmap_style: HeatStyle::Row,
             heatmap_date: HeatDate::Latest,

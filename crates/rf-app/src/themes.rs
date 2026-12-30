@@ -331,6 +331,7 @@ fn apply_colours(p: &mut Palette, t: &Theme) {
 
 fn put(p: &mut Palette, set: &[(String, Hsla)]) {
     for (k, c) in set {
+        p.own_hover |= k == "hover" || k == "pressed";
         match k.as_str() {
             // (the ones that fall back to another colour when a theme leaves them out)
             "address_bar_bg" => p.address_bar_bg = Some(*c),
@@ -595,6 +596,6 @@ accent = \"#4CC3FF\"
         assert_eq!(p.menu_hover_ink(), p.text, "one key does not need the other");
         let ink = parse_hex("#DA8530").unwrap();
         let q = set("[dark]\nmenu_hover_text = \"#DA8530\"\n");
-        assert_eq!((q.menu_hover_ink(), q.text, q.menu_hover_fill()), (ink, p.text, q.hover), "the other rows keep `text`");
+        assert_eq!((q.menu_hover_ink(), q.text, q.menu_hover_fill()), (ink, p.text, q.hover_fill()), "the other rows keep `text`");
     }
 }

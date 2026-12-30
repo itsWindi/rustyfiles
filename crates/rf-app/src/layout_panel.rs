@@ -58,7 +58,7 @@ fn render(v: &Entity<FolderView>, owner: AnyWindowHandle, dual: Rc<Cell<bool>>, 
             .rounded(theme::RADIUS)
             .text_xs()
             .when(on, |d| d.bg(p.accent).text_color(p.accent_text))
-            .when(!on, |d| d.bg(p.hover).hover(|s| s.bg(p.pressed)))
+            .when(!on, |d| d.bg(p.hover).hover(|s| s.bg(p.press_fill())))
             .child(Icon::new(icon).size(icon::XL))
             .child(label.to_string())
             .on_click(move |_, window, cx| {

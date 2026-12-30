@@ -1,0 +1,35 @@
+name: My build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build
+        run: cargo build --release --locked -p rf-app -p rf-dialog -p rf-shellguard -p rf-elevate -p rf-launcher
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory publish, launcher | Out-Null
+          $a = 'target/release'
+          Copy-Item "$a/rustyfiles.exe", "$a/directlook.exe", "$a/rustyfiles-shellguard.exe", "$a/rustyfiles-elevated.exe", "$a/rustyfiles_dialog.dll", LICENSE publish
+          Copy-Item "$a/rustyfiles-launcher.exe" launcher
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustyfiles-program-files
+          path: publish
+      - name: Installer
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk --version 1.2.161
+          $v = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
+          vpk pack -u rustyfiles -v $v -p publish -e rustyfiles.exe --packTitle rustyfiles --packAuthors "Özer Güzel" -i crates/rf-app/assets/rustyfiles.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#ff6a1a" --signParallel 1 --signTemplate "powershell -NoProfile -ExecutionPolicy Bypass -File ${{ github.workspace }}/scripts/vpk-sign.ps1 ${{ github.workspace }}/launcher/rustyfiles-launcher.exe {{file}}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rustyfiles-setup
+          path: Releases/*Setup.exe
+          if-no-files-found: error

@@ -6613,7 +6613,7 @@ impl Workspace {
                 .rounded(theme::RADIUS_SM)
                 .cursor_pointer()
                 .when(active, |d| d.bg(p.hover))
-                .when(!active, |d| d.hover(|s| s.bg(p.hover)))
+                .when(!active, |d| d.hover(|s| s.bg(p.hover_fill())))
                 .child(Icon::new(icon).size(icon::SM).text_color(if active { p.text } else { p.text_secondary }))
                 .child(
                     div()
@@ -6637,7 +6637,7 @@ impl Workspace {
                             .justify_center()
                             .rounded(theme::RADIUS_SM)
                             .text_color(p.text_secondary)
-                            .hover(|s| s.bg(p.pressed).text_color(p.text))
+                            .hover(|s| s.bg(p.press_fill()).text_color(p.text))
                             .child(Icon::new(L::X).size(icon::XS))
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -6678,7 +6678,7 @@ impl Workspace {
             .items_center()
             .rounded(theme::RADIUS_SM)
             .cursor_pointer()
-            .hover(|s| s.bg(p.hover))
+            .hover(|s| s.bg(p.hover_fill()))
             .child(Icon::new(L::Plus).size(icon::SM).text_color(p.text_secondary))
             .child(div().flex_1().min_w_0().truncate().text_sm().text_color(p.text).child(t!("Yeni sekme")))
             .child(div().text_xs().text_color(p.text_tertiary).child("Ctrl+T"))
@@ -7072,7 +7072,7 @@ impl Workspace {
         let mut list = rf_ui::tokens::raised(v_flex()).absolute().top(px(38.)).left_0().right_0().py_1().bg(p.card_bg).border_color(p.border)
             // (a press on a row is not one on the pane under the list, which would come to the front and be searched instead)
             .occlude();
-        let row = |id: ElementId| h_flex().id(id).mx_1().px_2().h(px(28.)).gap_2().items_center().rounded(theme::RADIUS_SM).text_sm().hover(|s| s.bg(p.hover)).cursor_pointer();
+        let row = |id: ElementId| h_flex().id(id).mx_1().px_2().h(px(28.)).gap_2().items_center().rounded(theme::RADIUS_SM).text_sm().hover(|s| s.bg(p.hover_fill())).cursor_pointer();
         for (i, q) in history.into_iter().enumerate() {
             let query = q.clone();
             list = list.child(
@@ -7142,7 +7142,7 @@ impl Workspace {
                     .rounded(theme::RADIUS_SM)
                     .text_sm()
                     .when(sel, |d| d.bg(p.selection))
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .cursor_pointer()
                     .child(Icon::new(L::Folder).size(icon::SM).text_color(p.accent))
                     .children(alias_mode.then(|| crate::aliases::name_of(path)).flatten().map(|n| {
@@ -7554,7 +7554,7 @@ impl Workspace {
                                 .when(!active, |d| d.invisible())
                                 .when(!roomy, |d| d.hidden())
                                 .group_hover("tab", |s| s.visible())
-                                .hover(|s| s.bg(p.pressed).text_color(p.text))
+                                .hover(|s| s.bg(p.press_fill()).text_color(p.text))
                                 .when(!popups_open, |d| {
                                     d.tooltip(|_, cx| {
                                         rf_ui::tooltip::label(t!("Terminalde aç"), cx)
@@ -7582,7 +7582,7 @@ impl Workspace {
                             // like Files: every tab shows its close button while there is room
                             .when(!roomy && !active, |d| d.invisible())
                             .group_hover("tab", |s| s.visible())
-                            .hover(|s| s.bg(p.pressed))
+                            .hover(|s| s.bg(p.press_fill()))
                             .child(Icon::new(L::X).size(icon::XS))
                             // the press stays with the x: the tab's own press would bring the tab forward first, so closing a tab in the
                             // back showed it for a moment (#145)
@@ -7730,7 +7730,7 @@ impl Workspace {
                 .rounded(theme::RADIUS_SM)
                 .text_color(p.text_secondary)
                 .when(self.tab_dropdown_open, |d| d.bg(p.hover))
-                .hover(|s| s.bg(p.hover))
+                .hover(|s| s.bg(p.hover_fill()))
                 .child(Icon::new(L::ChevronDown).size(icon::SM))
                 .occlude()
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -7771,7 +7771,7 @@ impl Workspace {
                     |d| d.bg(p.tab_active),
                 )
                 .text_color(p.text_secondary)
-                .hover(|s| s.bg(p.hover))
+                .hover(|s| s.bg(p.hover_fill()))
                 .child(new_tab_icon)
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(cx.listener(|this, _, window, cx| this.open_new_tab(window, cx)))
@@ -7888,7 +7888,7 @@ impl Workspace {
                                 .rounded(theme::RADIUS_SM)
                                 .text_color(p.text_secondary)
                                 .when(narrow_sidebar && self.narrow_sidebar_open, |d| d.bg(p.hover))
-                                .hover(|s| s.bg(p.hover))
+                                .hover(|s| s.bg(p.hover_fill()))
                                 .when(!popups_open, |d| {
                                     d.tooltip(move |_, cx| {
                                         rf_ui::tooltip::label(if narrow_sidebar { t!("Kenar çubuğu") } else { t!("Sekme eylemleri") }, cx)
@@ -7995,7 +7995,7 @@ impl Workspace {
                 .justify_center()
                 .rounded(theme::RADIUS_SM)
                 .text_color(p.text_secondary)
-                .hover(|s| s.bg(p.hover))
+                .hover(|s| s.bg(p.hover_fill()))
                 .when(!popups_open, |d| d.tooltip(move |_, cx| rf_ui::tooltip::label(label, cx)))
                 .child(Icon::new(icon).size(icon::SM))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -8034,7 +8034,7 @@ impl Workspace {
             .items_center()
             .rounded(theme::RADIUS_SM)
             .text_color(p.text_secondary)
-            .hover(|s| s.bg(p.hover))
+            .hover(|s| s.bg(p.hover_fill()))
             .when(!popups_open, |d| {
                 d.tooltip(|_, cx| rf_ui::tooltip::text(crate::keymap_editor::current_tip(t!("Yeni sekme  (Ctrl+T) · sağ tık: tüm sekmeler"), "Ctrl+T", cx), cx))
             })
@@ -8224,7 +8224,7 @@ impl Workspace {
                         .text_color(if active { p.text_secondary } else { p.text_tertiary })
                         .when(!active, |d| d.invisible())
                         .group_hover("vtab", |s| s.visible())
-                        .hover(|s| s.bg(p.pressed).text_color(p.text))
+                        .hover(|s| s.bg(p.press_fill()).text_color(p.text))
                         .when(!popups_open, |d| {
                             d.tooltip(|_, cx| rf_ui::tooltip::label(t!("Terminalde aç"), cx))
                         })
@@ -8250,7 +8250,7 @@ impl Workspace {
                         .rounded(theme::RADIUS_SM)
                         .when(!active, |d| d.invisible())
                         .group_hover("vtab", |s| s.visible())
-                        .hover(|s| s.bg(p.pressed))
+                        .hover(|s| s.bg(p.press_fill()))
                         .child(Icon::new(L::X).size(icon::XS))
                         // the press stays with the x: the tab's own press would bring the tab forward first (#145)
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -9400,8 +9400,8 @@ impl Workspace {
             .rounded(theme::RADIUS_SM)
             .text_color(if enabled { p.text } else { p.text_tertiary })
             .when(enabled, |d| {
-                d.hover(|s| s.bg(p.hover))
-                    .active(|s| s.bg(p.pressed))
+                d.hover(|s| s.bg(p.hover_fill()))
+                    .active(|s| s.bg(p.press_fill()))
                     .on_click(cx.listener(move |this, _, window, cx| f(this, window, cx)))
             })
             .child(windows_nav_icon.unwrap_or_else(|| Icon::new(icon).size(icon::MD).into_any_element()))
@@ -9467,7 +9467,7 @@ impl Workspace {
                         .items_center()
                         .justify_center()
                         .rounded(theme::RADIUS_SM)
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .child(Icon::new(L::X).size(px(11.)))
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .on_click(cx.listener(|this, _, window, cx| this.exit_search(window, cx))),
@@ -9764,8 +9764,8 @@ impl Workspace {
                 .text_color(if enabled { p.text } else { p.text_tertiary })
                 .when(!dialog_open, |d| d.tooltip(move |_, cx| crate::preview::clear_of_preview(rf_ui::tooltip::text(crate::keymap_editor::current_tip(&crate::i18n::t_tip(tip), keys, cx), cx), cx)))
                 .when(enabled, |d| {
-                    d.hover(|s| s.bg(p.hover))
-                        .active(|s| s.bg(p.pressed))
+                    d.hover(|s| s.bg(p.hover_fill()))
+                        .active(|s| s.bg(p.press_fill()))
                         .on_click(cx.listener(move |this, _, window, cx| run(this, window, cx)))
                 })
                 .when(look.icon(), |d| d.child(div().flex().when(accent_icons && enabled, |d| d.text_color(p.accent)).child(toolbar_icon(icon))))
@@ -9818,7 +9818,7 @@ impl Workspace {
                 // (Explorer's "See more" has no arrow, issue 229; nor with Windows' pictures in the other look, issue 403)
                 .when(!(windows_icons && id == "cb-more"), |d| d.child(div().text_color(p.text_secondary).child(toolbar_icon(L::ChevronDown))))
                 .when(enabled, |d| {
-                    d.hover(|s| s.bg(p.hover)).active(|s| s.bg(p.pressed)).on_click(cx.listener(move |this, _ev: &ClickEvent, window, cx| {
+                    d.hover(|s| s.bg(p.hover_fill())).active(|s| s.bg(p.press_fill())).on_click(cx.listener(move |this, _ev: &ClickEvent, window, cx| {
                         let menu = which(this, cx);
                         // drop down from under the button (the bar's bottom edge), its left edge under the button's
                         let pos = bar_menu_pos(spot.get(), windows_theme);
@@ -10063,8 +10063,8 @@ impl Workspace {
                 .flex_shrink_0()
                 .items_center()
                 .rounded(theme::RADIUS_SM)
-                .hover(|s| s.bg(p.hover))
-                .active(|s| s.bg(p.pressed))
+                .hover(|s| s.bg(p.hover_fill()))
+                .active(|s| s.bg(p.press_fill()))
                 .tooltip(|_, cx| crate::preview::clear_of_preview(rf_ui::tooltip::text(crate::i18n::t("Tüm klasör boyutlarını hesapla"), cx), cx))
                 .child(Icon::new(L::Ruler).size(px(16.)))
                 .on_click(cx.listener(|this, _, _, cx| this.with_tab(cx, |v, cx| v.measure_all_folders(cx))))
@@ -10117,8 +10117,8 @@ impl Workspace {
                                 .text_sm()
                                 .tab_index(0)
                                 .cursor_pointer()
-                                .hover(|s| s.bg(p.hover))
-                                .active(|s| s.bg(p.pressed))
+                                .hover(|s| s.bg(p.hover_fill()))
+                                .active(|s| s.bg(p.press_fill()))
                                 .tooltip(move |_, cx| crate::preview::clear_of_preview(rf_ui::tooltip::text(&tip, cx), cx))
                                 .when(label.is_none(), |d| d.w(command_width).justify_center())
                                 .child(icon)
@@ -10141,7 +10141,7 @@ impl Workspace {
                         .role(Role::Button).aria_label(menu_name)
                         .h(px(theme::command_button_px())).px_2().gap_1().flex_shrink_0().items_center()
                         .rounded(theme::RADIUS_SM).tab_index(0).cursor_pointer()
-                        .hover(|s| s.bg(p.hover)).active(|s| s.bg(p.pressed))
+                        .hover(|s| s.bg(p.hover_fill())).active(|s| s.bg(p.press_fill()))
                         .when(!popups_open, |d| d.tooltip(move |_, cx| crate::preview::clear_of_preview(rf_ui::tooltip::label(menu_name, cx), cx)))
                         .child(Icon::new(L::Layers).size(icon::MD))
                         .child(Icon::new(L::ChevronDown).size(icon::XS).text_color(p.text_secondary))
@@ -10168,7 +10168,7 @@ impl Workspace {
                         .items_center()
                         .justify_center()
                         .rounded(theme::RADIUS_SM)
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .tooltip(move |_, cx| crate::preview::clear_of_preview(rf_ui::tooltip::text(crate::keymap_editor::current_tip(&format!("{tip}  (Ctrl+Shift+G)"), "Ctrl+Shift+G", cx), cx), cx))
                         .on_click(cx.listener(|this, _, _, cx| {
                             let tab = this.active_tab().clone();
@@ -10246,7 +10246,7 @@ impl Workspace {
                 .rounded(theme::RADIUS_SM)
                 .text_color(if enabled { p.text } else { p.text_tertiary })
                 .tooltip(move |_, cx| crate::preview::clear_of_preview(rf_ui::tooltip::text(crate::i18n::t_tip(tip), cx), cx))
-                .when(enabled, |d| d.hover(|s| s.bg(p.hover)).active(|s| s.bg(p.pressed)))
+                .when(enabled, |d| d.hover(|s| s.bg(p.hover_fill())).active(|s| s.bg(p.press_fill())))
                 .child(div().flex().when(accent_icons && enabled, |d| d.text_color(p.accent)).child(toolbar_icon(icon)))
                 .child(div().whitespace_nowrap().child(word))
         };
@@ -10397,7 +10397,7 @@ impl Workspace {
             .items_center()
             .px_1()
             .rounded(theme::RADIUS_SM)
-            .hover(|s| s.bg(p.hover))
+            .hover(|s| s.bg(p.hover_fill()))
             .child(if windows_theme {
                 crate::icons::windows_home_icon(icon::SM)
             } else {
@@ -10417,7 +10417,7 @@ impl Workspace {
                 .items_center()
                 .px_0p5()
                 .rounded(theme::RADIUS_SM)
-                .hover(|s| s.bg(p.hover))
+                .hover(|s| s.bg(p.hover_fill()))
                 .child(Icon::new(L::ChevronRight).size(icon::XS).text_color(p.text_tertiary))
                 .on_hover({
                     let dir = dir.clone();
@@ -10454,7 +10454,7 @@ impl Workspace {
                             .px_1p5()
                             .rounded(theme::RADIUS_SM)
                             .text_color(p.text_secondary)
-                            .hover(|s| s.bg(p.hover).text_color(p.text))
+                            .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                             .child("…")
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 cx.stop_propagation();
@@ -10489,7 +10489,7 @@ impl Workspace {
                     .whitespace_nowrap()
                     .when(last, |d| d.font_weight(FontWeight::MEDIUM))
                     .when(!last, |d| d.text_color(p.text_secondary))
-                    .hover(|s| s.bg(p.hover).text_color(p.text))
+                    .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                     .child(crate::rtl::display_text(&label))
                     .when_some(target.path().map(Path::to_path_buf), |d, dir| {
                         let (cue_dir, accent) = (dir.clone(), p.accent);
@@ -10950,7 +10950,7 @@ impl Workspace {
                 d.child(crate::glass::lens_stand_in(p.dark, if extra_compact { row_h } else { 32. }))
             })
             .when_some(lens_key, |d, key| d.child(crate::glass::lens_probe(crate::glass::SLOT_SIDEBAR, key)))
-            .when(!active, |d| d.hover(|s| s.bg(p.hover)))
+            .when(!active, |d| d.hover(|s| s.bg(p.hover_fill())))
             .child(
                 div()
                     .relative()
@@ -11010,7 +11010,7 @@ impl Workspace {
                         .items_center()
                         .justify_center()
                         .rounded(theme::RADIUS_SM)
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .on_click(cx.listener(move |this, _, window, cx| {
                             cx.stop_propagation();
                             if let Some(path) = location.path() {
@@ -11241,7 +11241,7 @@ impl Workspace {
                 .aria_label(tip.clone())
                 .tooltip(move |_, cx| rf_ui::tooltip::text(tip.clone(), cx))
                 .when(!loading, |d| d.role(Role::Button).rounded(theme::RADIUS_SM).cursor_pointer()
-                    .hover(|s| s.bg(p.hover)).on_click(|_, _, cx| crate::hyperdrive::refresh(true, cx)))
+                    .hover(|s| s.bg(p.hover_fill())).on_click(|_, _, cx| crate::hyperdrive::refresh(true, cx)))
                 .when(!rail, |d| d.child(text().child(label)))
                 .child(Icon::new(if loading { L::LoaderCircle } else { L::RefreshCw }).size(px(16.))),
         );
@@ -11254,7 +11254,7 @@ impl Workspace {
                 row().when(from_rail, |d| d.pl(px(rail_peek_icon_pad(explorer, place_icon, crate::settings::text_rem()))))
                     .id("sb-hyperdrive-add").role(Role::Button).aria_label(add)
                     .tooltip(move |_, cx| rf_ui::tooltip::text(add, cx))
-                    .rounded(theme::RADIUS_SM).cursor_pointer().hover(|s| s.bg(p.hover))
+                    .rounded(theme::RADIUS_SM).cursor_pointer().hover(|s| s.bg(p.hover_fill()))
                     .on_click(|_, w, cx| crate::hyperdrive::account::show(w, cx))
                     .child(Icon::new(L::Plus).size(px(place_icon)).text_color(p.accent))
                     .when(!rail, |d| d.child(text().text_size(px(size * scale)).text_color(p.text).child(add))),
@@ -11289,7 +11289,7 @@ impl Workspace {
                         .id(("sb-hyperdrive", i)).role(Role::ListItem).aria_label(name.clone())
                         .when(root.is_none(), |d| d.opacity(0.5))
                         .when(active.as_ref().is_some_and(|a| a.remote() == name), |d| d.bg(p.selection))
-                        .when_some(root, |d, root| d.cursor_pointer().hover(|s| s.bg(p.hover))
+                        .when_some(root, |d, root| d.cursor_pointer().hover(|s| s.bg(p.hover_fill()))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.navigate(Location::Path(root.address()), window, cx);
                                 this.focus_active(window, cx);
@@ -11305,7 +11305,7 @@ impl Workspace {
                         .justify_center().gap_1().min_h(px(row_h)).px_2().flex_shrink_0().rounded(theme::RADIUS_SM)
                         .text_color(p.text_secondary).text_size(px(12. * scale))
                         .tooltip(move |_, cx| rf_ui::tooltip::text(tip.clone(), cx))
-                        .when(!control.busy(), |d| d.cursor_pointer().hover(|s| s.bg(p.hover))
+                        .when(!control.busy(), |d| d.cursor_pointer().hover(|s| s.bg(p.hover_fill()))
                             .on_click(move |_, w, cx| control.click(&name, w, cx)))
                         .when_some(control.letter.filter(|_| !rail), |d, letter| d.child(format!("{letter}:")))
                         .child(Icon::new(icon).size(px(15.)));
@@ -11768,7 +11768,7 @@ impl Workspace {
                     .text_size(px(12.))
                     .text_color(if any_busy { p.text_tertiary } else { p.text })
                     .when(!any_busy, |b| {
-                        b.bg(p.hover).cursor_pointer().hover(|s| s.bg(p.pressed)).active(|s| s.bg(p.selection)).on_click(cx.listener(
+                        b.bg(p.hover).cursor_pointer().hover(|s| s.bg(p.press_fill())).active(|s| s.bg(p.selection)).on_click(cx.listener(
                             move |this, _, window, cx| {
                                 cx.stop_propagation();
                                 this.reconnect_drive(letter, device_id.clone(), window, cx);
@@ -11909,7 +11909,7 @@ impl Workspace {
                         .items_center()
                         .justify_center()
                         .rounded(px(4.))
-                        .hover(|d| d.bg(p.hover))
+                        .hover(|d| d.bg(p.hover_fill()))
                         .child(Icon::new(if open { L::ChevronDown } else { L::ChevronRight }).size(icon::XS).text_color(p.text_tertiary))
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                         .on_click(cx.listener(move |this, _, _, cx| {
@@ -11972,7 +11972,7 @@ impl Workspace {
                     .items_center()
                     .justify_center()
                     .rounded(px(4.))
-                    .hover(|d| d.bg(p.hover))
+                    .hover(|d| d.bg(p.hover_fill()))
                     .tooltip(|_, cx| rf_ui::tooltip::label(t!("Yeni etiket"), cx))
                     // (a press on the button is not a press on the heading: it does not fold the section)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -12270,7 +12270,7 @@ impl Workspace {
                     .gap_1()
                     .items_center()
                     .rounded(theme::RADIUS_SM)
-                    .hover(|s| s.bg(p.hover).text_color(p.text))
+                    .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                     .tooltip(|_, cx| rf_ui::tooltip::label(t!("Klasörü düzenleyicide aç"), cx))
                     .child(Icon::new(L::Code).size(icon::XS))
                     .child(t!("Aç"))
@@ -12302,7 +12302,7 @@ impl Workspace {
                                 .p_0p5()
                                 .rounded(theme::RADIUS_SM)
                                 .cursor_pointer()
-                                .hover(|s| s.bg(p.hover).text_color(p.text))
+                                .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                                 .tooltip(|_, cx| rf_ui::tooltip::label(t!("Karşılaştırmayı bitir"), cx))
                                 .child(Icon::new(L::X).size(icon::XS))
                                 .on_click(|_, window, cx| window.dispatch_action(Box::new(ComparePanes), cx)),
@@ -12377,8 +12377,8 @@ impl Workspace {
                                 .gap_1()
                                 .items_center()
                                 .rounded(theme::RADIUS_SM)
-                                .hover(|s| s.bg(p.hover).text_color(p.text))
-                                .active(|s| s.bg(p.pressed))
+                                .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
+                                .active(|s| s.bg(p.press_fill()))
                         };
                         let (v1, r1) = (view.clone(), root.clone());
                         let changes = (!g.is_clean()).then(|| {
@@ -12418,7 +12418,7 @@ impl Workspace {
                             .items_center()
                             .rounded(theme::RADIUS_SM)
                             .text_color(p.accent)
-                            .hover(|s| s.bg(p.hover))
+                            .hover(|s| s.bg(p.hover_fill()))
                             .child(Icon::new(L::RefreshCw).size(icon::XS))
                             .child(t!("Güncelleme hazır"))
                             .tooltip(|_, cx| rf_ui::tooltip::label(t!("Yeniden başlat ve güncelle"), cx))
@@ -12436,7 +12436,7 @@ impl Workspace {
                             .items_center()
                             .rounded(theme::RADIUS_SM)
                             .text_color(p.accent)
-                            .hover(|s| s.bg(p.hover))
+                            .hover(|s| s.bg(p.hover_fill()))
                             .child(Icon::new(L::ArrowDownToLine).size(icon::XS))
                             .child(what)
                             .tooltip(|_, cx| rf_ui::tooltip::label(t!("Eklentinin yeni sürümünü kur"), cx))
@@ -14222,7 +14222,7 @@ fn render_backend_badge(p: &Palette) -> impl IntoElement + use<> {
         .items_center()
         .rounded_full()
         .bg(p.hover)
-        .hover(|s| s.bg(p.pressed))
+        .hover(|s| s.bg(p.press_fill()))
         .cursor_pointer()
         .child(Icon::new(if is_cpu { L::Cpu } else { L::Gauge }).size(icon::XS).text_color(if is_cpu { p.danger } else { p.accent }))
         .child(format!("{backend} · {mode_label}"))
@@ -15011,7 +15011,7 @@ impl Render for Workspace {
                     .rounded(theme::RADIUS_SM)
                     .cursor_pointer()
                     .when(star, |d| d.text_color(p.accent))
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(label)
                     .on_click(move |_, _, cx| {
                         if star {
@@ -15066,7 +15066,7 @@ impl Render for Workspace {
                     .rounded(theme::RADIUS_SM)
                     .cursor_pointer()
                     .when(kind == 0, |d| d.text_color(p.accent))
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(label)
                     .on_click(move |_, _, cx| {
                         if kind == 0 {
@@ -15188,7 +15188,7 @@ impl Render for Workspace {
                                 .rounded(px(3.))
                                 .text_color(if enabled { p.text } else { p.text_tertiary })
                                 .when(enabled, |d| {
-                                    d.cursor_pointer().hover(|s| s.bg(p.hover)).active(|s| s.bg(p.pressed)).on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                                    d.cursor_pointer().hover(|s| s.bg(p.hover_fill())).active(|s| s.bg(p.press_fill())).on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                                         cx.stop_propagation();
                                         // (the pane the button is on is the one in front from now on: its list gets the keyboard too)
                                         this.set_active_pane(is_right, cx);
@@ -15237,7 +15237,7 @@ impl Render for Workspace {
                                             .px_1()
                                             .rounded(px(3.))
                                             .when(i == last, |d| d.font_weight(FontWeight::MEDIUM))
-                                            .when(i < last || opens_drives, |d| d.cursor_pointer().hover(|s| s.bg(p.hover)))
+                                            .when(i < last || opens_drives, |d| d.cursor_pointer().hover(|s| s.bg(p.hover_fill())))
                                             .when(opens_drives, |d| {
                                                 d.child(canvas(move |bounds, _, _| seg_bounds.set(bounds), |_, _, _, _| ()).absolute().size_full())
                                             })

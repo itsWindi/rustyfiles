@@ -266,7 +266,7 @@ impl Render for HashPanel {
                                 .text_xs()
                                 .bg(p.hover)
                                 .cursor_pointer()
-                                .hover(|s| s.bg(p.pressed))
+                                .hover(|s| s.bg(p.press_fill()))
                                 .child(t!("İptal"))
                                 .on_click(cx.listener(|this, _, _, cx| this.cancel(cx))),
                         ),
@@ -330,7 +330,7 @@ impl Render for HashPanel {
                                     .items_center()
                                     .justify_center()
                                     .rounded(theme::RADIUS_SM)
-                                    .when(value.is_some(), |d| d.cursor_pointer().hover(|s| s.bg(p.pressed)))
+                                    .when(value.is_some(), |d| d.cursor_pointer().hover(|s| s.bg(p.press_fill())))
                                     .when(value.is_none(), |d| d.opacity(0.4))
                                     .child(if copied {
                                         Icon::new(L::Check).size(icon::SM).text_color(green)

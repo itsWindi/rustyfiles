@@ -2788,8 +2788,8 @@ pub fn render_button(ops: &Entity<Ops>, p: &Palette, cx: &App) -> AnyElement {
         .rounded(theme::RADIUS_SM)
         .text_color(color)
         .when(open, |d| d.bg(p.pressed))
-        .when(!open, |d| d.hover(|s| s.bg(p.hover)))
-        .active(|s| s.bg(p.pressed))
+        .when(!open, |d| d.hover(|s| s.bg(p.hover_fill())))
+        .active(|s| s.bg(p.press_fill()))
         .children(crate::transfer_view::ring_layer(&ring, ring_color, p.text, animate))
         .children(crate::transfer_view::pulse_layer(&ring, p.accent, animate))
         .child(Icon::new(if unseen { L::CircleAlert } else { L::ListChecks }).size(icon::MD))
@@ -2919,8 +2919,8 @@ pub fn render_flyout(ops: &Entity<Ops>, p: &Palette, top: Pixels, cx: &App) -> O
                                     .border_color(p.border)
                                     .when(!any_finished, |d| d.text_color(p.text_tertiary))
                                     .when(any_finished, |d| {
-                                        d.hover(|s| s.bg(p.hover))
-                                            .active(|s| s.bg(p.pressed))
+                                        d.hover(|s| s.bg(p.hover_fill()))
+                                            .active(|s| s.bg(p.press_fill()))
                                             .on_click(move |_, _, cx| clear_e.update(cx, |o, cx| o.clear_finished(cx)))
                                     })
                                     .child(t!("Tamamlananları temizle")),
@@ -2979,7 +2979,7 @@ fn render_op(ops: &Entity<Ops>, op: &OpState, p: &Palette, cx: &App) -> AnyEleme
         .py_2()
         .items_start()
         .rounded(theme::RADIUS_SM)
-        .hover(|s| s.bg(p.hover))
+        .hover(|s| s.bg(p.hover_fill()))
         .child(div().pt(px(2.)).child(Icon::new(icon).size(icon::MD).text_color(icon_color)))
         .child(
             v_flex()
@@ -3051,7 +3051,7 @@ fn render_op(ops: &Entity<Ops>, op: &OpState, p: &Palette, cx: &App) -> AnyEleme
                                 .rounded(theme::RADIUS_SM)
                                 .text_color(p.accent)
                                 .cursor_pointer()
-                                .hover(|s| s.bg(p.pressed))
+                                .hover(|s| s.bg(p.press_fill()))
                                 .tab_index(0)
                                 .child(label.clone())
                                 .on_click(move |_, _, cx| run(cx))
@@ -3070,7 +3070,7 @@ fn render_op(ops: &Entity<Ops>, op: &OpState, p: &Palette, cx: &App) -> AnyEleme
                     .rounded(theme::RADIUS_SM)
                     .text_color(p.text_secondary)
                     .tooltip(move |_, cx| rf_ui::tooltip::label(if is_paused { t!("Devam et") } else { t!("Duraklat") }, cx))
-                    .hover(|s| s.bg(p.pressed))
+                    .hover(|s| s.bg(p.press_fill()))
                     .child(Icon::new(if is_paused { L::Play } else { L::Pause }).size(icon::XS))
                     .on_click({
                         let ops_e = ops.clone();
@@ -3091,7 +3091,7 @@ fn render_op(ops: &Entity<Ops>, op: &OpState, p: &Palette, cx: &App) -> AnyEleme
                 .tooltip(move |_, cx| {
                     rf_ui::tooltip::label(if running { t!("İptal") } else { t!("Kapat") }, cx)
                 })
-                .hover(|s| s.bg(p.pressed))
+                .hover(|s| s.bg(p.press_fill()))
                 .child(Icon::new(L::X).size(icon::XS))
                 .on_click(move |_, _, cx| {
                     if running {
@@ -3993,7 +3993,7 @@ fn panel(ops: &Entity<Ops>, p: &Palette, cx: &App) -> Div {
                         .border_color(p.border)
                         .when(!any_finished, |d| d.text_color(p.text_tertiary))
                         .when(any_finished, |d| {
-                            d.hover(|s| s.bg(p.hover)).active(|s| s.bg(p.pressed)).on_click(move |_, _, cx| clear_e.update(cx, |o, cx| o.clear_finished(cx)))
+                            d.hover(|s| s.bg(p.hover_fill())).active(|s| s.bg(p.press_fill())).on_click(move |_, _, cx| clear_e.update(cx, |o, cx| o.clear_finished(cx)))
                         })
                         .child(t!("Tamamlananları temizle")),
                 ),
@@ -4147,7 +4147,7 @@ pub fn update_toast(p: &Palette, picker: bool, dismissed: Option<&str>) -> Optio
                             .text_sm()
                             .text_color(p.text_secondary)
                             .cursor_pointer()
-                            .hover(|s| s.bg(p.hover))
+                            .hover(|s| s.bg(p.hover_fill()))
                             .child(t!("Sonra"))
                             .on_click(move |_, window, cx| {
                                 *TOAST_CLOSED.lock().unwrap() = Some(ver.clone());

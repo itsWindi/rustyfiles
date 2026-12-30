@@ -180,7 +180,7 @@ impl ChooserView {
                             .rounded(theme::RADIUS_SM)
                             .text_sm()
                             .cursor_pointer()
-                            .hover(|s| s.bg(p.hover))
+                            .hover(|s| s.bg(p.hover_fill()))
                             .child(
                                 div()
                                     .size(px(16.))

@@ -243,7 +243,7 @@ fn icon_button(id: impl Into<ElementId>, p: &Palette, icon: L, tip: &'static str
         .text_color(p.text_secondary)
         .cursor_pointer()
         .tooltip(move |_, cx| rf_ui::tooltip::label(tip, cx))
-        .hover(|s| s.bg(p.pressed).text_color(p.text))
+        .hover(|s| s.bg(p.press_fill()).text_color(p.text))
         .child(Icon::new(icon).size(icon::XS))
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
@@ -264,7 +264,7 @@ fn text_button(id: impl Into<ElementId>, p: &Palette, label: impl Into<SharedStr
         .text_xs()
         .cursor_pointer()
         .when(primary, |d| d.bg(p.accent).text_color(p.accent_text).hover(|s| s.opacity(0.9)))
-        .when(!primary, |d| d.text_color(p.text).border_1().border_color(p.border).hover(|s| s.bg(p.hover)).active(|s| s.bg(p.pressed)))
+        .when(!primary, |d| d.text_color(p.text).border_1().border_color(p.border).hover(|s| s.bg(p.hover_fill())).active(|s| s.bg(p.press_fill())))
         .child(label.into())
         .on_click(move |_, window, cx| {
             cx.stop_propagation();
@@ -426,7 +426,7 @@ pub(crate) fn strip(ops: &Entity<Ops>, p: &Palette, avail: f32, window: AnyWindo
             .items_center()
             .rounded(theme::RADIUS_SM)
             .cursor_pointer()
-            .hover(|s| s.bg(p.hover))
+            .hover(|s| s.bg(p.hover_fill()))
             .tooltip(move |_, cx| rf_ui::tooltip::text(&tip, cx))
             .on_click(center.clone())
     };

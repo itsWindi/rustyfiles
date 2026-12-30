@@ -231,7 +231,7 @@ impl Render for PreviewView {
                     .justify_center()
                     .rounded(theme::RADIUS_SM)
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .tab_index(0)
                     .child(Icon::new(L::X).size(icon::SM))
                     .on_click(cx.listener(|_, _, window, cx| super::close(window, cx))),
@@ -392,7 +392,7 @@ impl Render for PreviewView {
                         .text_sm()
                         .text_color(p.accent)
                         .cursor_pointer()
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .tab_index(0)
                         .child(if all_on { t!("Hiçbirini seçme") } else { t!("Tümünü seç") })
                         .on_click(cx.listener(move |this, _, _, cx| this.set_all(!all_on, cx))),

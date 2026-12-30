@@ -283,7 +283,7 @@ fn notice_button(id: &'static str, label: &'static str, accent: bool, p: Palette
         .rounded(theme::RADIUS_SM)
         .cursor_pointer()
         .when(accent, |d| d.text_color(p.accent))
-        .hover(|st| st.bg(p.hover))
+        .hover(|st| st.bg(p.hover_fill()))
         .child(label)
 }
 

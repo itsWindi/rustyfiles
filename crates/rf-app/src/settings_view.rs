@@ -567,7 +567,7 @@ fn result_rows(p: &Palette, s: &Settings, found: Vec<(Found, crate::settings_sea
                 shell(p)
                     .id(("set-found", i))
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.pressed))
+                    .hover(|s| s.bg(p.press_fill()))
                     .on_click(move |_, window, cx| open_found(&target, &q, window, cx))
                     .child(
                         h_flex()
@@ -626,7 +626,7 @@ fn no_results(p: &Palette, s: &Settings, all: &[Found], query: &str) -> Vec<AnyE
                 shell(p)
                     .id(("set-near", n))
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.pressed))
+                    .hover(|s| s.bg(p.press_fill()))
                     .on_click(move |_, window, cx| open_found(&target, &q, window, cx))
                     .child(
                         h_flex()
@@ -1165,7 +1165,7 @@ pub(crate) fn switch(id: impl Into<ElementId>, p: &Palette, on: bool, toggle: im
             // Tab reaches the switch, Enter / Space flips it
             .tab_index(0)
             .when(on, |d| d.bg(p.accent).border_color(p.accent).justify_end())
-            .when(!on, |d| d.border_color(p.text_secondary).hover(|s| s.bg(p.hover)))
+            .when(!on, |d| d.border_color(p.text_secondary).hover(|s| s.bg(p.hover_fill())))
             .child(div().size(px(12.)).rounded_full().bg(knob))
             .on_click(move |_, window, cx| toggle(window, cx))
             .into_any_element()
@@ -1346,7 +1346,7 @@ pub(crate) fn button(id: impl Into<ElementId>, p: &Palette, label: impl Into<Sha
         .cursor_pointer()
         // Tab reaches the button, Enter / Space presses it
         .tab_index(0)
-        .hover(|s| s.bg(p.pressed))
+        .hover(|s| s.bg(p.press_fill()))
         .active(|s| s.opacity(0.8))
         .child(label.into())
         .on_click(move |_, window, cx| run(window, cx))
@@ -1374,7 +1374,7 @@ pub(crate) fn icon_button(id: impl Into<ElementId>, p: &Palette, icon: L, tip: i
             .bg(p.hover)
             .border_1()
             .border_color(p.border)
-            .hover(|s| s.bg(p.pressed))
+            .hover(|s| s.bg(p.press_fill()))
     };
     styled
         .tooltip(move |_, cx| rf_ui::tooltip::text(&tip, cx))
@@ -1520,7 +1520,7 @@ fn key_link(p: &Palette, title: &str, link: crate::settings_keys::Link) -> AnyEl
         .text_color(if link.own { p.accent } else { p.text_secondary })
         .cursor_pointer()
         .tab_index(0)
-        .hover(|d| d.bg(p.pressed))
+        .hover(|d| d.bg(p.press_fill()))
         .child(shown)
         .tooltip(move |_, cx| rf_ui::tooltip::text(&tip, cx))
         .on_click(move |_, window, cx| {
@@ -1666,7 +1666,7 @@ fn expander_head(key: &'static str, p: &Palette, icon: L, title: &str, desc: Opt
         .id(SharedString::from(format!("exp-head-{key}")))
         .rounded(theme::RADIUS)
         .cursor_pointer()
-        .hover(|s| s.bg(p.pressed))
+        .hover(|s| s.bg(p.press_fill()))
         .on_click(move |_, window, cx| {
             let u = ui(cx);
             if !u.open.remove(key) {
@@ -1945,7 +1945,7 @@ fn group_heading(p: &Palette, title: &str) -> AnyElement {
 fn link_row(p: &Palette, id: &'static str, icon: L, title: &str, desc: Option<&str>, run: impl Fn(&mut Window, &mut App) + 'static) -> AnyElement {
     shell(p)
         .id(id)
-        .hover(|s| s.bg(p.pressed))
+        .hover(|s| s.bg(p.press_fill()))
         .on_click(move |_, window, cx| run(window, cx))
         .child(card_body(
             p,
@@ -2449,7 +2449,7 @@ fn related_rows(p: &Palette, sub: Sub) -> Vec<AnyElement> {
             shell(p)
                 .id(("settings-related", i))
                 .cursor_pointer()
-                .hover(|s| s.bg(p.pressed))
+                .hover(|s| s.bg(p.press_fill()))
                 .on_click(move |_, window, cx| {
                     open_place(Place::sub(to), cx);
                     mark_found(shown.to_string(), window, cx);
@@ -2662,7 +2662,7 @@ fn page_pills(p: &Palette, at: Place) -> AnyElement {
                 .text_sm()
                 .cursor_pointer()
                 .when(on, |d| d.bg(p.selection).text_color(p.text))
-                .when(!on, |d| d.border_1().border_color(p.border).text_color(p.text_secondary).hover(|s| s.bg(p.hover)))
+                .when(!on, |d| d.border_1().border_color(p.border).text_color(p.text_secondary).hover(|s| s.bg(p.hover_fill())))
                 .on_click(move |_, window, cx| {
                     open_place(Place::sub(sub), cx);
                     window.refresh();
@@ -2701,7 +2701,7 @@ fn quick_search_cards(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement
         .text_sm()
         .cursor_pointer()
         .text_color(if waiting { p.accent } else { p.text })
-        .hover(|d| d.bg(p.pressed))
+        .hover(|d| d.bg(p.press_fill()))
         .when(waiting, |d| d.bg(p.selection))
         .child(shown)
         .on_click(move |_, window, cx| {
@@ -2720,7 +2720,7 @@ fn quick_search_cards(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement
         .text_sm()
         .text_color(if moved { p.text } else { p.text_tertiary })
         .when(moved, |d| {
-            d.cursor_pointer().hover(|d| d.bg(p.pressed)).on_click(|_, window, cx| {
+            d.cursor_pointer().hover(|d| d.bg(p.press_fill())).on_click(|_, window, cx| {
                 crate::settings::update(cx, |s| s.quick_search_bar_moved = None);
                 window.refresh();
             })
@@ -3692,6 +3692,13 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     ));
     v.push(card(
         p,
+        L::Sparkles,
+        t!("İmleç çevresinde ışıma"),
+        Some(t!("Sağ tık menüsünde imlecin yakınındaki satırlar hafifçe aydınlanır.")),
+        sw("menu-glow", p, s.menu.glow, |s, v| s.menu.glow = v),
+    ));
+    v.push(card(
+        p,
         L::PanelLeftOpen,
         t!("Benzer komutlar satırın yanında düğme olarak"),
         Some(t!("Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.")),
@@ -3951,7 +3958,7 @@ fn hidden_drives_card(p: &Palette, s: &Settings) -> AnyElement {
                 .text_sm()
                 .when(off || forced, |d| d.text_color(p.text_secondary))
                 .cursor_pointer()
-                .hover(|d| d.bg(p.pressed))
+                .hover(|d| d.bg(p.press_fill()))
                 .child(Icon::new(if off || forced { L::EyeOff } else { L::Eye }).size(icon::SM))
                 .child(format!("{letter}:"))
                 .on_click(move |_, _, cx| settings::update(cx, move |s| set_drive_hidden(s, letter, !off))),
@@ -4001,7 +4008,7 @@ fn more_hidden_row(p: &Palette, bar_hidden: &[String]) -> AnyElement {
                 .text_sm()
                 .when(off, |d| d.text_color(p.text_secondary))
                 .cursor_pointer()
-                .hover(|d| d.bg(p.pressed))
+                .hover(|d| d.bg(p.press_fill()))
                 .child(Icon::new(if off { L::EyeOff } else { L::Eye }).size(icon::SM))
                 .child(crate::i18n::t(label).to_string())
                 .on_click(move |_, _, cx| {
@@ -4053,7 +4060,7 @@ fn hidden_commands_card(p: &Palette, s: &Settings) -> AnyElement {
                 .text_sm()
                 .when(off, |d| d.text_color(p.text_secondary))
                 .cursor_pointer()
-                .hover(|d| d.bg(p.pressed))
+                .hover(|d| d.bg(p.press_fill()))
                 .tooltip(move |_, cx| rf_ui::tooltip::text(&tip, cx))
                 .child(Icon::new(if off { L::EyeOff } else { L::Eye }).size(icon::SM))
                 .child(div().max_w(px(260.)).overflow_hidden().text_ellipsis().whitespace_nowrap().child(shown))
@@ -4098,7 +4105,7 @@ fn hidden_places_card(p: &Palette, s: &Settings) -> AnyElement {
                 .text_sm()
                 .text_color(p.text_secondary)
                 .cursor_pointer()
-                .hover(|d| d.bg(p.pressed))
+                .hover(|d| d.bg(p.press_fill()))
                 .child(Icon::new(L::EyeOff).size(icon::SM))
                 .child(name)
                 .on_click(move |_, _, cx| {
@@ -4140,7 +4147,7 @@ fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
             .bg(p.hover)
             .text_sm()
             .cursor_pointer()
-            .hover(|d| d.bg(p.pressed))
+            .hover(|d| d.bg(p.press_fill()))
             .child(label)
     };
     let mut row = h_flex().flex_wrap().gap_2().items_center().justify_end().child(chip("accent-windows", t!("Windows'un rengi"), current.is_none(), p).on_click(|_, _, cx| settings::update(cx, |s| s.accent_color.clear())));
@@ -4163,6 +4170,8 @@ fn accent_card(p: &Palette, s: &Settings) -> AnyElement {
     }
     row = row.child(swatches);
     let custom = current.is_some_and(|c| !ACCENT_CHOICES.contains(&c));
+    let on = s.menu.accent_hover;
+    row = row.child(chip("accent-hover", t!("Vurgulamalarda kullan"), on, p).on_click(move |_, _, cx| settings::update(cx, move |s| s.menu.accent_hover = !on)));
     let shown = s.accent_color.clone();
     row = row.child(chip("accent-own", t!("Kendi rengim…"), custom, p).on_click(move |_, window, cx| {
         crate::prompt::show(
@@ -7521,7 +7530,7 @@ fn shortcut_grid(p: &Palette, entries: Vec<(&'static str, &'static str, String)>
                 .items_center()
                 .text_sm()
                 .cursor_pointer()
-                .hover(|s| s.bg(p.pressed))
+                .hover(|s| s.bg(p.press_fill()))
                 .when(waiting, |d| d.bg(p.selection))
                 .on_click(move |_, window, cx| {
                     crate::keymap_editor::start(act.clone(), cx);
@@ -7564,7 +7573,7 @@ fn shortcut_grid(p: &Palette, entries: Vec<(&'static str, &'static str, String)>
                                     .rounded(theme::RADIUS_SM)
                                     .text_xs()
                                     .text_color(p.text_secondary)
-                                    .hover(|s| s.bg(p.pressed))
+                                    .hover(|s| s.bg(p.press_fill()))
                                     .child("↺")
                                     .on_click(move |_, window, cx| {
                                         cx.stop_propagation();
@@ -7586,7 +7595,7 @@ fn shortcut_grid(p: &Palette, entries: Vec<(&'static str, &'static str, String)>
                                         .rounded(theme::RADIUS_SM)
                                         .invisible()
                                         .group_hover("kb-row", |s| s.visible())
-                                        .hover(|s| s.bg(p.pressed))
+                                        .hover(|s| s.bg(p.press_fill()))
                                         .child(Icon::new(L::Trash).size(px(12.)).text_color(p.text_secondary))
                                         .tooltip(|_, cx| rf_ui::tooltip::text(t!("Kısayolu kaldır"), cx))
                                         .on_click(move |_, window, cx| {
@@ -7710,7 +7719,7 @@ fn usb_hotkey_card(p: &Palette, s: &Settings, cx: &mut App) -> AnyElement {
         .text_sm()
         .cursor_pointer()
         .text_color(if usb_waiting { p.accent } else { p.text })
-        .hover(|d| d.bg(p.pressed))
+        .hover(|d| d.bg(p.press_fill()))
         .when(usb_waiting, |d| d.bg(p.selection))
         .child(usb_shown)
         .on_click(move |_, window, cx| {
@@ -8368,7 +8377,7 @@ fn menu_button(id: &'static str, p: &Palette, label: impl Into<SharedString>, it
         .cursor_pointer()
         // Tab reaches the button, Enter / Space opens the menu
         .tab_index(0)
-        .hover(|s| s.bg(p.pressed))
+        .hover(|s| s.bg(p.press_fill()))
         .active(|s| s.opacity(0.8))
         .child(label.into())
         .child(Icon::new(L::ChevronDown).size(icon::SM).text_color(p.text_secondary))
@@ -9528,7 +9537,7 @@ fn privacy(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             shell(p)
                 .id(("privacy-row", i))
                 .cursor_pointer()
-                .hover(|d| d.bg(p.pressed))
+                .hover(|d| d.bg(p.press_fill()))
                 .on_click(move |_, window, cx| {
                     open_place(Place::sub(to), cx);
                     if let Some(m) = mark {
@@ -10517,7 +10526,7 @@ fn folder_list(
                         .id((rm_id, i))
                         .p_1()
                         .rounded(theme::RADIUS_SM)
-                        .hover(|st| st.bg(p.pressed))
+                        .hover(|st| st.bg(p.press_fill()))
                         .child(Icon::new(L::X).size(icon::SM).text_color(p.text_secondary))
                         .on_click(move |_, _, cx| {
                             let d = d.clone();

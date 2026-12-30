@@ -356,7 +356,7 @@ impl FolderView {
             .flex_shrink_0()
             .overflow_hidden()
             .cursor_pointer()
-            .hover(|s| s.bg(p.hover))
+            .hover(|s| s.bg(p.hover_fill()))
             .text_color(if active { p.text } else { p.text_secondary })
             .child(div().min_w_0().whitespace_nowrap().overflow_hidden().text_ellipsis().child(label))
             .when_some(place, |d, place| d.child(self.sort_mark(place, p)))

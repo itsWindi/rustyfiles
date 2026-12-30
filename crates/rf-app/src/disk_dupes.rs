@@ -405,7 +405,7 @@ fn btn(id: &'static str, p: &Palette, label: impl Into<SharedString>, primary: b
         .whitespace_nowrap()
         .when(primary, |d| d.bg(p.accent).text_color(p.accent_text))
         .when(!primary, |d| d.bg(p.hover).border_1().border_color(p.border).text_color(p.text))
-        .when(enabled, |d| d.cursor_pointer().tab_index(0).active(|s| s.opacity(0.8)).when(!primary, |d| d.hover(|s| s.bg(p.pressed))))
+        .when(enabled, |d| d.cursor_pointer().tab_index(0).active(|s| s.opacity(0.8)).when(!primary, |d| d.hover(|s| s.bg(p.press_fill()))))
         .when(!enabled, |d| d.opacity(0.5))
         .child(label.into())
 }
@@ -575,7 +575,7 @@ impl DupesView {
                             .rounded(theme::RADIUS_SM)
                             .text_sm()
                             .cursor_pointer()
-                            .hover(|s| s.bg(p.hover))
+                            .hover(|s| s.bg(p.hover_fill()))
                             .when(on, |d| d.bg(p.selection))
                             .child(
                                 div()

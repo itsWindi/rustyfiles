@@ -632,7 +632,7 @@ impl LookWindow {
             // a switch that is on is filled with the accent colour and its symbol drawn in the colour made for it: the faint selection
             // tone alone could not be told from off over a dark picture (#2382)
             .when(active, |d| d.bg(p.accent))
-            .when(!active, |d| d.hover(|s| s.bg(p.hover)).active(|s| s.bg(p.pressed)))
+            .when(!active, |d| d.hover(|s| s.bg(p.hover_fill())).active(|s| s.bg(p.press_fill())))
             // The button lies on the bar's drag area, which is a caption to Windows. A press there that nobody stops goes to Windows'
             // own caption handling, which waits to see whether the window is being dragged and swallows the release: the click never
             // came (the always-on-top button could not be switched off). Stopped here, the press is the button's alone and the release
@@ -724,7 +724,7 @@ impl LookWindow {
     fn render_more(&self, p: &Palette, cx: &mut Context<Self>) -> impl IntoElement {
         let show_reload = cx.global::<LookSettings>().look_show_reload;
         let item = |id: &'static str, label: &'static str| {
-            div().id(id).px_3().py_1p5().rounded(theme::RADIUS_SM).text_sm().hover(|s| s.bg(p.hover)).child(label)
+            div().id(id).px_3().py_1p5().rounded(theme::RADIUS_SM).text_sm().hover(|s| s.bg(p.hover_fill())).child(label)
         };
         let bottom = self.more_bottom.clone();
         let measure = canvas(
@@ -770,7 +770,7 @@ impl LookWindow {
                     .py_1p5()
                     .rounded(theme::RADIUS_SM)
                     .text_sm()
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(m.label.clone())
                     .on_click(cx.listener(move |v, _, window, cx| {
                         v.more_open = false;

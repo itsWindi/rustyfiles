@@ -94,6 +94,7 @@ impl SettingsExt for Settings {
         }
         rf_win::glass::set_freeze_when_behind(self.hg_freeze_behind);
         gpui_platform_windows::SMOOTH_SCROLL.store(self.smooth_scroll, Ordering::Relaxed);
+        crate::theme::ACCENT_HOVER.store(self.menu.accent_hover, Ordering::Relaxed);
         WINDOWS_FILE_EXPLORER_THEME.store(self.windows_file_explorer_theme, Ordering::Relaxed);
         SHORTCUT_ARROWS_HIDDEN.store(self.hide_shortcut_arrows, Ordering::Relaxed);
         SHORT_SHORTCUT_NAMES.store(self.short_shortcut_names, Ordering::Relaxed);

@@ -44,6 +44,8 @@ pub struct Palette {
     pub accent_text: Hsla,
     pub hover: Hsla,
     pub pressed: Hsla,
+    /// A theme file set `hover` or `pressed` itself: its colours stand, and the accent does not tint them.
+    pub own_hover: bool,
     pub selection: Hsla,
     pub selection_border: Hsla,
     pub tab_active: Hsla,
@@ -178,6 +180,7 @@ impl Palette {
             accent_text: hex(0xFFFFFF),
             hover: hexa(0x000000, 0.04),
             pressed: hexa(0x000000, 0.07),
+            own_hover: false,
             selection: hexa(0x000000, 0.06),
             selection_border: hexa(accent, 0.55),
             tab_active: hexa(0xFFFFFF, 0.70),
@@ -211,6 +214,7 @@ impl Palette {
             text_tertiary: hexa(0xFFFFFF, 0.50),
             hover: hexa(0xFFFFFF, 0.08),
             pressed: hexa(0xFFFFFF, 0.12),
+            own_hover: false,
             selection: hexa(0xFFFFFF, 0.11),
             tab_active: hexa(0xFFFFFF, 0.08),
             ..Self::dark()
@@ -250,6 +254,7 @@ impl Palette {
             accent_text: hexa(0x000000, 0.90),
             hover: hexa(0xFFFFFF, 0.06),
             pressed: hexa(0xFFFFFF, 0.10),
+            own_hover: false,
             selection: hexa(0xFFFFFF, 0.085),
             selection_border: hexa(accent, 0.55),
             tab_active: hexa(0xFFFFFF, 0.06),
@@ -393,7 +398,22 @@ impl Palette {
 
     /// Fill of a menu's highlighted row: `menu_hover_bg` from `theme.toml` when set, else `hover` (issue 4980).
     pub fn menu_hover_fill(&self) -> Hsla {
-        self.menu_hover_bg.unwrap_or(self.hover)
+        self.menu_hover_bg.unwrap_or_else(|| self.hover_fill())
+    }
+
+    /// What a control or a row under the pointer is filled with: the accent, faint (Settings > Appearance > Accent highlights), or
+    /// the theme's quiet grey. Only for hover states: `hover` itself also fills cards and wells at rest, which stay grey.
+    pub fn hover_fill(&self) -> Hsla {
+        if accent_hover() && !self.own_hover { Hsla { a: if self.dark { 0.22 } else { 0.13 }, ..self.accent } } else { self.hover }
+    }
+
+    pub fn press_fill(&self) -> Hsla {
+        if accent_hover() && !self.own_hover { Hsla { a: if self.dark { 0.36 } else { 0.24 }, ..self.accent } } else { self.pressed }
+    }
+
+    /// The outline of the hovered file.
+    pub fn hover_edge(&self) -> Hsla {
+        if accent_hover() && !self.own_hover { Hsla { a: 0.8, ..self.accent } } else { gpui::transparent_black() }
     }
 
     /// Text of a menu's highlighted row: `menu_hover_text` from `theme.toml` when set, else `text` (issue 4980).
@@ -543,7 +563,7 @@ fn caption_labels() -> Labels {
 impl Palette {
     pub(crate) fn title_bar(&self, height: Pixels, content: impl IntoElement) -> TitleBar {
         TitleBar {
-            surface: Surface::Window { background: self.titlebar_bg, text: self.text, hover: self.hover, pressed: self.pressed },
+            surface: Surface::Window { background: self.titlebar_bg, text: self.text, hover: self.hover_fill(), pressed: self.press_fill() },
             labels: caption_labels(),
             height,
             content: content.into_any_element(),
@@ -553,7 +573,7 @@ impl Palette {
     pub(crate) fn toggle_colors(&self, idle: Hsla) -> rf_ui::toggle::Colors {
         rf_ui::toggle::Colors {
             idle, disabled: self.text_tertiary, accent: self.accent, selection: self.selection,
-            selection_border: self.selection_border, hover: self.hover, pressed: self.pressed,
+            selection_border: self.selection_border, hover: self.hover_fill(), pressed: self.press_fill(),
         }
     }
 
@@ -689,7 +709,18 @@ pub fn kind_color(cat: crate::icons::Category, dark: bool) -> Hsla {
 /// The fill of a selected file or folder: the palette's quiet one, or the accent colour at the strength chosen in Settings → Files →
 /// Display → "Selected files" (issue 5235). Only the items themselves: the sidebar, menus and tabs keep the quiet fill.
 pub fn selected_item(p: &Palette, cx: &App) -> Hsla {
-    selected_item_at(p, cx.try_global::<crate::settings::Settings>().map_or(0, |s| s.selection_accent))
+    let percent = cx.try_global::<crate::settings::Settings>().map_or(0, |s| s.selection_accent);
+    if percent == 0 && accent_hover() {
+        return Hsla { a: if p.dark { 0.55 } else { 0.30 }, ..p.accent };
+    }
+    selected_item_at(p, percent)
+}
+
+/// Set from the settings as they are applied: a palette is made where there is no `App` to ask.
+pub static ACCENT_HOVER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+
+fn accent_hover() -> bool {
+    ACCENT_HOVER.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// `percent` comes from a file anyone can edit: held at 60, above which the names lose their contrast on some accents.

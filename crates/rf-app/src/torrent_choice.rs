@@ -285,7 +285,7 @@ impl ChoiceView {
                 .justify_center()
                 .rounded(px(4.))
                 .when(folder, |d| {
-                    d.hover(|s| s.bg(p.hover))
+                    d.hover(|s| s.bg(p.hover_fill()))
                         .child(Icon::new(if open { L::ChevronDown } else { L::ChevronRight }).size(icon::SM).text_color(p.text_secondary))
                         .on_click(cx.listener(move |v, _, _, cx| {
                             cx.stop_propagation();
@@ -304,7 +304,7 @@ impl ChoiceView {
                     .items_center()
                     .cursor_pointer()
                     .rounded(theme::RADIUS_SM)
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(chevron)
                     .child(box_el)
                     .child(Icon::new(if folder { L::Folder } else { L::File }).size(px(15.)).text_color(if folder { p.accent } else { p.text_secondary }))

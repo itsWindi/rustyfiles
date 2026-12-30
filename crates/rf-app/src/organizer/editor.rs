@@ -718,7 +718,7 @@ impl Render for EditorView {
                             .rounded(theme::RADIUS_SM)
                             .cursor_pointer()
                             .tab_index(0)
-                            .hover(|s| s.bg(p.hover))
+                            .hover(|s| s.bg(p.hover_fill()))
                             .tooltip(|_, cx| rf_ui::tooltip::label(t!("Koşulu kaldır"), cx))
                             .child(Icon::new(L::X).size(icon::SM))
                             .on_click(cx.listener(move |this, _, _, cx| {
@@ -790,7 +790,7 @@ impl Render for EditorView {
                         .text_xs()
                         .cursor_pointer()
                         .tab_index(0)
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .child(token)
                         .on_click(cx.listener(move |this, _, window, cx| {
                             let cur = this.dest.read(cx).value().to_string();

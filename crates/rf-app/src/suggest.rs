@@ -782,7 +782,7 @@ pub(crate) fn invitation(p: &Palette, now_ms: i64, cx: &mut App) -> Option<AnyEl
                         .p_1()
                         .rounded(theme::RADIUS_SM)
                         .cursor_pointer()
-                        .hover(|st| st.bg(p.hover))
+                        .hover(|st| st.bg(p.hover_fill()))
                         .tooltip(|_, cx| rf_ui::tooltip::label(t!("Sonra"), cx))
                         .child(Icon::new(L::X).size(px(14.)).text_color(p.text_secondary))
                         .on_click(move |_, _, cx| answer(InvitationAnswer::Later, cx)),
@@ -851,7 +851,7 @@ pub fn quick_setup(p: &Palette, width: f32, cx: &App) -> AnyElement {
                         .p_1()
                         .rounded(theme::RADIUS_SM)
                         .cursor_pointer()
-                        .hover(|st| st.bg(p.hover))
+                        .hover(|st| st.bg(p.hover_fill()))
                         .tooltip(|_, cx| rf_ui::tooltip::label(t!("Kapat; Ayarlar › Yardım ve ipuçları'ndan yeniden açılır"), cx))
                         .child(Icon::new(L::X).size(icon::SM).text_color(p.text_secondary))
                         .on_click(|_, _, cx| settings::update(cx, |s| s.quick_setup_closed = true)),
@@ -940,7 +940,7 @@ pub fn strip(p: &Palette, busy: bool, cx: &mut App) -> Option<AnyElement> {
             .rounded(theme::RADIUS_SM)
             .cursor_pointer()
             .when(take, |d| d.text_color(p.accent))
-            .hover(|st| st.bg(p.hover))
+            .hover(|st| st.bg(p.hover_fill()))
             .child(label)
             .on_click(move |_, window, cx| {
                 if take {

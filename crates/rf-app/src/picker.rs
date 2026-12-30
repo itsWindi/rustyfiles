@@ -226,7 +226,7 @@ fn windows_dialog_button(s: &PickSession, p: &Palette, cx: &mut Context<Workspac
             .border_1()
             .border_color(p.border)
             .bg(p.card_bg)
-            .hover(|d| d.bg(p.hover))
+            .hover(|d| d.bg(p.hover_fill()))
             .child(Icon::new(L::AppWindow).size(icon::MD).text_color(p.text_secondary))
             .tooltip(move |_, cx| rf_ui::tooltip::text(&tip, cx))
             .on_click(cx.listener(|ws, _, window, cx| use_windows_dialog(ws, window, cx)))
@@ -270,7 +270,7 @@ fn start_pin(ws: &Workspace, s: &PickSession, p: &Palette, cx: &mut Context<Work
             .border_1()
             .border_color(p.border)
             .bg(p.card_bg)
-            .hover(|d| d.bg(p.hover))
+            .hover(|d| d.bg(p.hover_fill()))
             .child(Icon::new(L::Pin).size(icon::MD).text_color(if here { accent } else { icon_color }))
             .tooltip(move |_, cx| rf_ui::tooltip::text(&tip, cx))
             .on_click(move |_, _, cx| {
@@ -1077,7 +1077,7 @@ fn suggestions(s: &Rc<PickSession>, p: &Palette) -> Option<AnyElement> {
             .rounded(theme::RADIUS_SM)
             .text_sm()
             .when(shown.at == Some(i), |d| d.bg(p.selection))
-            .hover(|d| d.bg(p.hover))
+            .hover(|d| d.bg(p.hover_fill()))
             .cursor_pointer()
             .child(Icon::new(if *dir { L::Folder } else { L::File }).size(icon::SM).text_color(if *dir { p.accent } else { p.text_secondary }))
             .child(div().overflow_hidden().text_ellipsis().whitespace_nowrap().child(name.clone()))
@@ -1473,7 +1473,7 @@ pub(crate) fn footer(ws: &mut Workspace, s: &Rc<PickSession>, p: &Palette, strip
             .text_sm()
             .cursor_pointer()
             .when(primary, |d| d.bg(p.accent).text_color(p.accent_text).font_weight(FontWeight::SEMIBOLD).hover(|d| d.opacity(0.9)))
-            .when(!primary, |d| d.border_1().border_color(p.border).bg(p.card_bg).hover(|d| d.bg(p.hover)))
+            .when(!primary, |d| d.border_1().border_color(p.border).bg(p.card_bg).hover(|d| d.bg(p.hover_fill())))
             .child(div().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(label))
     };
     // Two rows, as Windows' own dialog has them: the name over the whole width (it had what the type box and the buttons left over,
@@ -1512,7 +1512,7 @@ pub(crate) fn footer(ws: &mut Workspace, s: &Rc<PickSession>, p: &Palette, strip
         .border_1()
         .border_color(p.border)
         .bg(p.card_bg)
-        .hover(|d| d.bg(p.hover))
+        .hover(|d| d.bg(p.hover_fill()))
         .child(Icon::new(L::FolderOpen).size(icon::MD).text_color(p.text_secondary))
         .tooltip(|_, cx| rf_ui::tooltip::label(t!("Quick jump (Ctrl+G)"), cx))
         .on_click(cx.listener(|ws, _, window, cx| ws.toggle_quick_jump(window, cx)));

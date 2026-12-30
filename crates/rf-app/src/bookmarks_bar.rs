@@ -253,8 +253,8 @@ impl Workspace {
             .items_center()
             .rounded(theme::RADIUS_SM)
             .cursor_pointer()
-            .hover(|st| st.bg(p.hover))
-            .active(|st| st.bg(p.pressed))
+            .hover(|st| st.bg(p.hover_fill()))
+            .active(|st| st.bg(p.press_fill()))
             .text_color(p.text_secondary)
             // two chevrons, one over the other, as big as a bookmark's icon (browsers draw it so): a "»" in the bar's text was a speck,
             // and a bigger one sat low, as the glyph does in its line
@@ -410,8 +410,8 @@ impl Workspace {
             .flex_shrink_0()
             .rounded(theme::RADIUS_SM)
             .cursor_pointer()
-            .hover(|st| st.bg(p.hover))
-            .active(|st| st.bg(p.pressed))
+            .hover(|st| st.bg(p.hover_fill()))
+            .active(|st| st.bg(p.press_fill()))
             .tooltip(move |_, cx| rf_ui::tooltip::text(&tip, cx))
             .child(icon)
             .child(label)

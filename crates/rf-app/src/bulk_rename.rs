@@ -455,7 +455,7 @@ impl Render for BulkRename {
                     .justify_center()
                     .rounded(theme::RADIUS_SM)
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(Icon::new(L::X).size(icon::SM))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(BulkRenameEvent::Close))),
             );

@@ -341,7 +341,7 @@ impl Render for ArchiveView {
                                 .gap_1p5()
                                 .items_center()
                                 .text_sm()
-                                .hover(|s| s.bg(p.hover))
+                                .hover(|s| s.bg(p.hover_fill()))
                                 .child(div().w(px(depth as f32 * 16.0)).flex_shrink_0())
                                 .child(
                                     div()

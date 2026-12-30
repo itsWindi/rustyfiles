@@ -1928,7 +1928,7 @@ impl PropsView {
                     .text_sm()
                     .cursor_pointer()
                     .when(on, |d| d.bg(p.hover))
-                    .hover(|d| d.bg(p.hover))
+                    .hover(|d| d.bg(p.hover_fill()))
                     .child(Icon::new(if group { L::Users } else { L::User }).size(icon::SM).text_color(p.text_secondary))
                     .child(div().flex_1().min_w_0().truncate().child(e.name.clone()))
                     .on_click(cx.listener(move |v, _, _, cx| {
@@ -2133,7 +2133,7 @@ impl PropsView {
                     .text_sm()
                     .cursor_pointer()
                     .when(on, |d| d.bg(p.hover))
-                    .hover(|d| d.bg(p.hover))
+                    .hover(|d| d.bg(p.hover_fill()))
                     .child(div().flex_1().min_w_0().truncate().child(g.signer.clone()))
                     .child(div().w(px(70.)).child(g.digest.clone()))
                     .child(div().w(px(130.)).child(g.timestamp_ms.map(format::datetime_full).unwrap_or_else(|| t!("Yok").to_string())))
@@ -2415,7 +2415,7 @@ fn value_cell(p: &Palette, group: SharedString, v: String) -> AnyElement {
                     .text_color(p.text_secondary)
                     .invisible()
                     .group_hover(group, |s| s.visible())
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .tooltip(|_, cx| rf_ui::tooltip::label(t!("Kopyala"), cx))
                     .on_click(move |_, _, cx| cx.write_to_clipboard(ClipboardItem::new_string(unbreakable(&copy))))
                     .child(Icon::new(L::Copy).size(px(13.))),

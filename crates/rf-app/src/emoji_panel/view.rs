@@ -623,7 +623,7 @@ impl Render for Panel {
                     .child(div().absolute().bottom(px(1.)).w(px(20.)).h(px(2.)).rounded(radius::PILL).bg(p.accent)))
                 .when(selected && pages.tabs, |d| d.border_2().border_color(p.accent).bg(p.selection))
                 .when(!enabled, |d| d.opacity(0.55))
-                .when(enabled, |d| d.cursor_pointer().hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                .when(enabled, |d| d.cursor_pointer().hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                     .on_click(cx.listener(move |v, _, _, cx| {
                         if v.pages.as_ref().is_some_and(|p| p.generation == generation) { v.select(tab, false, cx); }
                     })))
@@ -638,7 +638,7 @@ impl Render for Panel {
             });
         }
         let close = div().id("emoji-close").size(close_side).flex_none().flex().items_center().justify_center()
-            .rounded(radius::MEDIUM).cursor_pointer().hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+            .rounded(radius::MEDIUM).cursor_pointer().hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
             .child(Icon::new(L::X).size(icon::MD).text_color(p.text_secondary))
             .tooltip(|_, cx| tooltip::label(t!("Kapat"), cx))
             .on_click(cx.listener(move |_, _, _, cx| cx.defer(move |cx| host::dismiss(generation, cx))));
@@ -687,7 +687,7 @@ impl Panel {
         field = field.child(line);
         if searching {
             field = field.child(div().id("emoji-clear").size(px(28.)).flex_none().flex().items_center().justify_center()
-                .rounded(radius::SMALL).cursor_pointer().hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                .rounded(radius::SMALL).cursor_pointer().hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                 .when(c.focus == Focus::Action, |d| d.border_2().border_color(p.accent))
                 .child(Icon::new(L::X).size(icon::SM).text_color(p.text_secondary))
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -697,7 +697,7 @@ impl Panel {
         let tone = div().id("emoji-tone").size(input::FORM_HEIGHT).flex_none().flex().items_center().justify_center()
             .rounded(radius::MEDIUM).bg(if picking { p.selection } else { p.address_bg }).cursor_pointer()
             .when(c.focus == Focus::Tone, |d| d.border_2().border_color(p.accent))
-            .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+            .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
             .child(div().font_family("Segoe UI Emoji").text_size(px(19.)).child(tones[c.tone as usize].0))
             .on_hover(cx.listener(|v, on: &bool, _, cx| v.preview(Preview::Tone, *on, cx)))
             .on_click(cx.listener(|v, _, _, cx| {
@@ -723,7 +723,7 @@ impl Panel {
                     .flex().items_center().justify_center().rounded(radius::MEDIUM).cursor_pointer()
                     .when(saved, |d| d.bg(p.selection))
                     .when(focused, |d| d.border_2().border_color(p.accent))
-                    .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                    .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                     .child(div().font_family("Segoe UI Emoji").text_size(px(20.)).child(hand))
                     .when(saved, |d| d.child(div().absolute().right(px(0.)).bottom(px(0.)).size(px(13.))
                         .rounded(radius::PILL).bg(p.accent).flex().items_center().justify_center()
@@ -748,7 +748,7 @@ impl Panel {
                 .rounded(radius::MEDIUM).cursor_pointer()
                 .when(selected, |d| d.bg(p.selection))
                 .when(focused, |d| d.border_2().border_color(p.accent))
-                .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                 .child(Icon::new(groups[group].0).size(icon::LG).text_color(if selected { p.accent } else { p.text_secondary }))
                 .on_hover(cx.listener(move |v, on: &bool, _, cx| v.preview(mark, *on, cx)))
                 .on_click(cx.listener(move |v, _, _, cx| {
@@ -789,7 +789,7 @@ impl Panel {
                     title = title.child(div().id("emoji-clear-recent").h(px(TITLE)).px(space::SM).flex_none()
                         .flex().items_center().rounded(radius::SMALL).cursor_pointer()
                         .when(c.focus == Focus::ClearRecent, |d| d.border_2().border_color(p.accent))
-                        .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                        .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                         .when(l.width > 280., |d| d.child(t!("Temizle")))
                         .when(l.width <= 280., |d| d.child(Icon::new(L::ListX).size(icon::SM).text_color(p.text_secondary)))
                         .on_hover(cx.listener(|v, on: &bool, _, cx| v.preview(Preview::ClearRecent, *on, cx)))
@@ -810,7 +810,7 @@ impl Panel {
                     .when(selected, |d| d.bg(p.selection))
                     .when(ring, |d| d.border_2().border_color(p.accent)
                         .child(div().absolute().inset_0().rounded(radius::SMALL).border(BORDER).border_color(p.card_bg)))
-                    .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                    .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                     .child(div().font_family("Segoe UI Emoji").text_size(px(24.)).line_height(px(32.))
                         .whitespace_nowrap().child(c.index.entries()[id].sequence.to_string()))
                     // A row scrolling under a stationary pointer must not replace the keyboard preview.
@@ -862,7 +862,7 @@ impl Panel {
         let footer = if searching && !c.query.running && grid.ids.is_empty() && !picking
             && c.focus != Focus::Tone && c.hover != Some(Preview::Tone) {
             footer.id("emoji-reset").justify_center().cursor_pointer().rounded(radius::MEDIUM)
-                .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                 .child(div().truncate().font_weight(FontWeight::MEDIUM).child(t!("Emoji aramasını temizle")))
                 .on_click(cx.listener(|v, _, _, cx| v.clear(cx))).into_any_element()
         } else {

@@ -1053,7 +1053,7 @@ fn button(id: &'static str, icon: L, label: &'static str, enabled: bool, p: &Pal
         .rounded(theme::RADIUS_SM)
         .text_sm()
         .bg(p.hover)
-        .when(enabled, |d| d.hover(|s| s.bg(p.pressed)).cursor_pointer())
+        .when(enabled, |d| d.hover(|s| s.bg(p.press_fill())).cursor_pointer())
         .when(!enabled, |d| d.opacity(0.5))
         .child(Icon::new(icon).size(icon::SM))
         .child(label)
@@ -1449,7 +1449,7 @@ impl Render for RecycleView {
                                 .when(!sel || !sel_below, |d| d.rounded_bl(theme::RADIUS_SM).rounded_br(theme::RADIUS_SM))
                                 .text_sm()
                                 .when(sel, |d| d.bg(theme::selected_item(&p, cx)).child(theme::selection_pill_joined(&p, sel_above, sel_below)))
-                                .when(!sel, |d| d.hover(|s| s.bg(p.hover)))
+                                .when(!sel, |d| d.hover(|s| s.bg(p.hover_fill())))
                                 .when(checkboxes, |d| d.child(this.selection_check(i, sel, &p, cx)))
                                 .child(
                                     div().size(px(ROW_PICTURE)).flex_shrink_0().flex().items_center().justify_center().child(match (thumb, shell_icon) {

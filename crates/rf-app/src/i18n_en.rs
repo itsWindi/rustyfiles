@@ -1,6 +1,12 @@
 //! English translations: (Turkish source string, English). Generated table; keep keys unique.
 
 pub const EN: &[(&str, &str)] = &[
+    ("Vurgulamalarda kullan", "Use for highlights"),
+    ("İmleç çevresinde ışıma", "Glow around the pointer"),
+    ("Sağ tık menüsünde imlecin yakınındaki satırlar hafifçe aydınlanır.", "Rows near the pointer light up softly in the right-click menu."),
+    ("Komutlarda ara", "Search commands"),
+    ("Yıldızla", "Star"),
+    ("Yıldızı kaldır", "Remove star"),
     ("Win+. ile rustyfiles emoji panelini aç", "Open the rustyfiles emoji panel with Win+."),
     ("rustyfiles çalışırken Dosya Gezgini ile birlikte de kullanabilirsiniz. Pano geçmişini açmaz.", "Works while rustyfiles is running, including alongside File Explorer. Does not turn on clipboard history."),
     ("Emoji ekledikten sonra paneli açık tut", "Keep the emoji panel open after inserting"),

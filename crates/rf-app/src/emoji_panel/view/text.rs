@@ -60,7 +60,7 @@ impl Panel {
                 .text_size(sample_size).text_color(p.text_secondary)
                 .when(i == active, |d| d.bg(p.selection).text_color(p.accent))
                 .when(i == active && g.strip, |d| d.border_2().border_color(p.accent))
-                .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed)).child(sample)
+                .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill())).child(sample)
                 .tooltip(move |_, cx| tooltip::label(label, cx))
                 .on_click(cx.listener(move |v, _, _, cx| {
                     if let Some(p) = v.pages.as_mut().filter(|p| p.tab == tab && p.generation == generation) {
@@ -101,7 +101,7 @@ impl Panel {
                     .w(px(width)).h(px(CELL)).flex().items_center().justify_center().rounded(radius::MEDIUM).cursor_pointer()
                     .when(selected, |d| d.bg(p.selection))
                     .when(selected && !pages.tabs && !g.strip, |d| d.border_2().border_color(p.accent))
-                    .hover(move |s| s.bg(p.hover)).active(move |s| s.bg(p.pressed))
+                    .hover(move |s| s.bg(p.hover_fill())).active(move |s| s.bg(p.press_fill()))
                     .child(div().text_size(px(size)).whitespace_nowrap().child(item.clone()))
                     .on_mouse_move(cx.listener(move |v, _: &MouseMoveEvent, _, cx| {
                         if let Some(p) = &mut v.pages && p.preview != Some(id) {

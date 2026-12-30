@@ -27,6 +27,8 @@ pub enum NavTransition {
     RightToLeft,
     /// Slide from left to right (default `Auto` return: history Back, Up, or parent breadcrumb).
     LeftToRight,
+    /// A change of layout: the new one fades in, rising a little.
+    Layout,
 }
 
 impl NavTransition {
@@ -35,6 +37,7 @@ impl NavTransition {
         match self {
             Self::BottomToTop | Self::TopToBottom => 220,
             Self::RightToLeft | Self::LeftToRight => 200,
+            Self::Layout => 180,
         }
     }
 
@@ -48,6 +51,7 @@ impl NavTransition {
         match pref {
             FolderAnimPref::Off => None,
             FolderAnimPref::Auto => Some(self),
+            _ if matches!(self, Self::Layout) => Some(self),
             FolderAnimPref::BottomToTop => Some(Self::BottomToTop),
             FolderAnimPref::TopToBottom => Some(Self::TopToBottom),
             FolderAnimPref::RightToLeft => Some(Self::RightToLeft),
@@ -108,6 +112,7 @@ pub fn frame(kind: NavTransition, t: f32) -> NavFrame {
         NavTransition::TopToBottom => (0.0, -SLIDE_Y_PX * rest),
         NavTransition::RightToLeft => (SLIDE_X_PX * rest, 0.0),
         NavTransition::LeftToRight => (-SLIDE_X_PX * rest, 0.0),
+        NavTransition::Layout => (0.0, 8.0 * rest),
     };
     NavFrame { dx, dy, opacity }
 }

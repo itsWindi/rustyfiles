@@ -1549,7 +1549,7 @@ fn action(id: impl Into<ElementId>, p: &Palette, label: impl Into<SharedString>,
         let accent = p.accent;
         base.bg(accent).border_color(accent).text_color(p.accent_text).font_weight(FontWeight::MEDIUM).hover(|s| s.opacity(0.9))
     } else {
-        base.bg(p.hover).border_color(p.border).hover(|s| s.bg(p.pressed))
+        base.bg(p.hover).border_color(p.border).hover(|s| s.bg(p.press_fill()))
     };
     base.child(label.into()).on_click(move |_, window, cx| run(window, cx)).into_any_element()
 }

@@ -2270,7 +2270,7 @@ impl Render for QuickSearch {
                                     .px_1()
                                     .rounded(theme::RADIUS_SM)
                                     .cursor_pointer()
-                                    .hover(|s| s.bg(p.hover).text_color(p.text))
+                                    .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                                     .child(t!("Temizle"))
                                     .on_click(cx.listener(|this, _, _, cx| this.forget_recent(None, cx))),
                             ),
@@ -2329,7 +2329,7 @@ impl Render for QuickSearch {
                             }
                         }))
                     })
-                    .when(!sel, |d| d.hover(|s| s.bg(p.hover)))
+                    .when(!sel, |d| d.hover(|s| s.bg(p.hover_fill())))
                     .child(icon)
                     .child(
                         v_flex()
@@ -2349,7 +2349,7 @@ impl Render for QuickSearch {
                                 .p_1()
                                 .rounded(theme::RADIUS_SM)
                                 .when(!sel, |d| d.opacity(0.).group_hover("qs-row", |s| s.opacity(1.)))
-                                .hover(|s| s.bg(p.hover))
+                                .hover(|s| s.bg(p.hover_fill()))
                                 .child(Icon::new(L::X).size(icon::XS).text_color(p.text_secondary))
                                 .tooltip(|_, cx| rf_ui::tooltip::label(t!("Listeden kaldır (Shift+Delete)"), cx))
                                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -2367,7 +2367,7 @@ impl Render for QuickSearch {
                             .rounded(theme::RADIUS_SM)
                             .cursor_pointer()
                             .when(!sel, |d| d.opacity(0.).group_hover("qs-row", |s| s.opacity(1.)))
-                            .hover(|s| s.bg(p.hover))
+                            .hover(|s| s.bg(p.hover_fill()))
                             .child(Icon::new(L::ChevronRight).size(px(14.)).text_color(p.text_secondary))
                             .tooltip(|_, cx| rf_ui::tooltip::text(format!("{}  →", t!("Eylemler")), cx))
                             .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

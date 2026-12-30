@@ -743,7 +743,7 @@ impl DialogView {
                     .items_center()
                     .flex_shrink_0()
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(mark)
                     .child(div().flex_1().min_w_0().truncate().text_sm().child(c.label.clone()))
                     .child(div().flex_shrink_0().text_xs().text_color(p.text_secondary).child(c.note.clone()))

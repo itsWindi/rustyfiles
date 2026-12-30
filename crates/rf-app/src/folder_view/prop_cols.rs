@@ -326,7 +326,7 @@ impl FolderView {
                     .w(px(drawn.get(n).copied().unwrap_or(f32::from(col.width))))
                     .flex_shrink_0()
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .text_color(if sorted.is_some() { p.text } else { p.text_secondary })
                     .when(right, |d| d.justify_end())
                     .overflow_hidden()

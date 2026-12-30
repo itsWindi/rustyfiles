@@ -520,7 +520,7 @@ impl QuickJump {
             .text_sm()
             .cursor_pointer()
             .when(sel, |d| d.bg(p.selection))
-            .when(!sel, |d| d.hover(|s| s.bg(p.hover)))
+            .when(!sel, |d| d.hover(|s| s.bg(p.hover_fill())))
             .child(Icon::new(icon).size(icon::MD).text_color(if sel { p.accent } else { p.text_secondary }))
             .child(div().flex_shrink_0().max_w(px(220.)).overflow_hidden().text_ellipsis().whitespace_nowrap().child(label))
             .when_some(tag, |d, t| {

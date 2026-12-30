@@ -555,7 +555,7 @@ impl Render for DiskUsageView {
                     .text_sm()
                     .whitespace_nowrap()
                     .when(last, |d| d.font_weight(FontWeight::SEMIBOLD).text_color(p.text))
-                    .when(!last, |d| d.text_color(p.text_secondary).cursor_pointer().hover(|s| s.bg(p.hover)).on_click(cx.listener(move |v, _, _, cx| v.go(c, cx))))
+                    .when(!last, |d| d.text_color(p.text_secondary).cursor_pointer().hover(|s| s.bg(p.hover_fill())).on_click(cx.listener(move |v, _, _, cx| v.go(c, cx))))
                     .child(label),
             );
         }
@@ -567,7 +567,7 @@ impl Render for DiskUsageView {
             .items_center()
             .justify_center()
             .rounded(theme::RADIUS_SM)
-            .when(can_up, |d| d.cursor_pointer().hover(|s| s.bg(p.hover)).on_click(cx.listener(|v, _, _, cx| v.up(cx))))
+            .when(can_up, |d| d.cursor_pointer().hover(|s| s.bg(p.hover_fill())).on_click(cx.listener(|v, _, _, cx| v.up(cx))))
             .child(Icon::new(L::ArrowUp).size(icon::MD).text_color(if can_up { p.text } else { p.text_tertiary }));
         let seg = |id: &'static str, label: &'static str, m: Metric| {
             let on = metric == m;
@@ -579,7 +579,7 @@ impl Render for DiskUsageView {
                 .text_xs()
                 .cursor_pointer()
                 .when(on, |d| d.bg(p.selection).text_color(p.text))
-                .when(!on, |d| d.text_color(p.text_secondary).hover(|s| s.bg(p.hover)))
+                .when(!on, |d| d.text_color(p.text_secondary).hover(|s| s.bg(p.hover_fill())))
                 .on_click(cx.listener(move |v, _, _, cx| v.set_metric(m, cx)))
                 .child(label)
         };
@@ -594,7 +594,7 @@ impl Render for DiskUsageView {
                 .text_xs()
                 .cursor_pointer()
                 .when(on, |d| d.bg(p.selection).text_color(p.text))
-                .when(!on, |d| d.text_color(p.text_secondary).hover(|s| s.bg(p.hover)))
+                .when(!on, |d| d.text_color(p.text_secondary).hover(|s| s.bg(p.hover_fill())))
                 .on_click(cx.listener(move |v, _, _, cx| v.set_tab(which, cx)))
                 .child(label)
         };
@@ -752,7 +752,7 @@ impl Render for DiskUsageView {
                         .rounded(theme::RADIUS_SM)
                         .bg(p.pressed)
                         .cursor_pointer()
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .child(Icon::new(L::Trash).size(px(13.)))
                         .child(t!("Sil"))
                         .on_click(cx.listener(|v, _, _, cx| cx.emit(DiskEvent::Delete(v.selected_paths())))),

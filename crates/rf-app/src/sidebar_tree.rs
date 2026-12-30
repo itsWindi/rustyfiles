@@ -1000,7 +1000,7 @@ impl SidebarTree {
                 .rounded(theme::RADIUS_SM)
                 .text_xs()
                 .text_color(p.text_tertiary)
-                .hover(|s| s.bg(p.hover))
+                .hover(|s| s.bg(p.hover_fill()))
                 .child(Icon::new(L::TriangleAlert).size(icon::XS))
                 .child(div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(text))
                 .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| this.retry(id, cx)))
@@ -1107,7 +1107,7 @@ impl SidebarTree {
             })
             .when(covers, |d| d.bg(p.hover))
             .when(cursor && !selected, |d| d.bg(p.pressed))
-            .when(!selected && !covers && !cursor, |d| d.hover(|s| s.bg(p.hover)))
+            .when(!selected && !covers && !cursor, |d| d.hover(|s| s.bg(p.hover_fill())))
             .when_some(full_name, |d, name| d.tooltip(move |_, cx| rf_ui::tooltip::text(&name, cx)))
             .child(
                 div()
@@ -1120,7 +1120,7 @@ impl SidebarTree {
                     .items_center()
                     .justify_center()
                     .rounded(theme::RADIUS_SM)
-                    .when(can_expand, |d| d.hover(|s| s.bg(p.pressed)))
+                    .when(can_expand, |d| d.hover(|s| s.bg(p.press_fill())))
                     .child(chevron)
                     .on_click(cx.listener(move |this, _: &ClickEvent, window, cx| {
                         // opening a branch is not navigating

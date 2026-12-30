@@ -565,7 +565,7 @@ impl Render for DownloadsView {
                 .text_xs()
                 .text_color(p.text_secondary)
                 .cursor_pointer()
-                .hover(|s| s.bg(p.hover).text_color(p.text))
+                .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                 .child(t!("Listeyi temizle"))
                 .on_click(|_, _, _| hd_history::clear())
                 .into_any_element()
@@ -714,7 +714,7 @@ fn live_row(d: &Live, p: &Palette, me: WeakEntity<DownloadsView>) -> AnyElement 
         .gap_3()
         .items_center()
         .rounded(theme::RADIUS_SM)
-        .hover(|s| s.bg(p.hover))
+        .hover(|s| s.bg(p.hover_fill()))
         .child(div().size(px(32.)).flex_shrink_0().flex().items_center().justify_center().rounded(px(8.)).bg(p.card_bg).child(Icon::new(if d.torrent { L::Magnet } else { L::FileDown }).size(icon::MD).text_color(p.text_secondary)))
         .child(
             v_flex()
@@ -756,7 +756,7 @@ fn seeding_row(d: &Live, p: &Palette, me: WeakEntity<DownloadsView>) -> AnyEleme
         .gap_3()
         .items_center()
         .rounded(theme::RADIUS_SM)
-        .hover(|s| s.bg(p.hover))
+        .hover(|s| s.bg(p.hover_fill()))
         .child(div().size(px(32.)).flex_shrink_0().flex().items_center().justify_center().rounded(px(8.)).bg(p.card_bg).child(Icon::new(L::FolderDown).size(icon::MD).text_color(ember())))
         .child(
             v_flex()
@@ -846,7 +846,7 @@ fn done_row(i: usize, e: &Entry, there: bool, selected: bool, p: &Palette, me: W
         .rounded(theme::RADIUS_SM)
         .cursor_pointer()
         .when(selected, |d| d.bg(p.selection).child(theme::selection_pill(p)))
-        .when(!selected, |d| d.hover(|s| s.bg(p.hover)))
+        .when(!selected, |d| d.hover(|s| s.bg(p.hover_fill())))
         .on_click(move |ev, window, cx| {
             let _ = me_click.update(cx, |v, cx| v.select_row(select.clone(), window, cx));
             if there && ev.click_count() >= 2 {

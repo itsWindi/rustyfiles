@@ -73,7 +73,7 @@ impl ShelfView {
             .text_xs()
             .cursor_pointer()
             .when(primary, |d| d.bg(p.accent).text_color(p.accent_text))
-            .when(!primary, |d| d.bg(p.hover).hover(|s| s.bg(p.pressed)))
+            .when(!primary, |d| d.bg(p.hover).hover(|s| s.bg(p.press_fill())))
             .child(Icon::new(icon).size(icon::XS))
             .child(label)
     }
@@ -105,7 +105,7 @@ impl Render for ShelfView {
                     .justify_center()
                     .rounded(theme::RADIUS_SM)
                     .cursor_pointer()
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(Icon::new(L::X).size(icon::XS))
                     .on_click(cx.listener(|_, _, _, cx| cx.emit(ShelfEvent::Close))),
             );
@@ -147,7 +147,7 @@ impl Render for ShelfView {
                         .px_2()
                         .py_1()
                         .rounded(theme::RADIUS_SM)
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .cursor_pointer()
                         .on_click(cx.listener(move |_, ev: &ClickEvent, _, cx| {
                             if ev.click_count() >= 2 {
@@ -184,7 +184,7 @@ impl Render for ShelfView {
                                 .items_center()
                                 .justify_center()
                                 .rounded(theme::RADIUS_SM)
-                                .hover(|s| s.bg(p.pressed))
+                                .hover(|s| s.bg(p.press_fill()))
                                 .child(Icon::new(L::X).size(px(11.)))
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     cx.stop_propagation();

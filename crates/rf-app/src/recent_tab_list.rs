@@ -141,7 +141,7 @@ pub fn panel(rows: Vec<Row>, reached: usize, scroll: &ScrollHandle, viewport: Si
                 .text_sm()
                 .cursor_pointer()
                 .when(sel, |d| d.bg(p.selection))
-                .when(!sel, |d| d.hover(|s| s.bg(p.hover)))
+                .when(!sel, |d| d.hover(|s| s.bg(p.hover_fill())))
                 .on_mouse_down(MouseButton::Left, row.pick)
                 .child(match row.picture {
                     Some(image) => img(image).size(icon::SM).flex_shrink_0().into_any_element(),

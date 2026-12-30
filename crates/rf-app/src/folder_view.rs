@@ -577,9 +577,9 @@ fn list_stripe(p: &Palette, row_h: Pixels) -> Div {
 /// hovered tile on a plain line looked like a shaded one.
 fn list_line(p: &Palette, alternating: bool, striped: bool) -> (bool, Hsla) {
     match (alternating, striped) {
-        (false, _) => (false, p.hover),
+        (false, _) => (false, p.hover_fill()),
         // (the tile's `hover` over the line's stripe)
-        (true, true) => (true, p.hover),
+        (true, true) => (true, p.hover_fill()),
         (true, false) => (false, p.stripe_hover()),
     }
 }
@@ -926,13 +926,19 @@ fn marquee_selection(base: &HashSet<u32>, band: HashSet<u32>, toggle: bool) -> H
     if toggle { base.symmetric_difference(&band).copied().collect() } else { base.union(&band).copied().collect() }
 }
 
+/// How long a size change takes, and the time constant of the wheel's glide (on top of the framework's 40 ms one).
+const ZOOM_SECS: f32 = 0.18;
+const GLIDE_SECS: f32 = 0.055;
+
 /// How many empty lines follow the last one, so that a list can scroll until its last item stands at the top (Settings: "Scroll
 /// past the last item", issue 5574). None when everything fits the view: there is nothing to scroll there, with or without them.
 /// They are lines and not padding because the list keeps the item the keyboard goes to off its padding: with the room as padding
 /// the arrows would have scrolled the list with every step.
 /// `line` and `view` are the heights of a line and of the list, `last` that of the last item (several lines of a grouped grid).
 fn tail_lines(lines: usize, line: f32, last: f32, view: f32) -> usize {
-    if line <= 0. || lines as f32 * line <= view { 0 } else { ((view - last).max(0.) / line) as usize }
+    let room = (view / 2.).min(view - last).max(0.);
+    // nothing to add where the lines end above the middle already
+    if line <= 0. || lines as f32 * line <= view - room { 0 } else { (room / line) as usize }
 }
 
 /// The pitch the list itself lays its lines out at, from its measured contents height over `lines` lines. The list puts
@@ -995,15 +1001,12 @@ mod marquee_ctrl_tests {
     }
 
     #[test]
-    fn a_long_list_scrolls_until_its_last_item_is_at_the_top() {
-        // 100 rows of 30 px in a view of 600: scrolled all the way, only the last row is left in it
+    fn a_long_list_scrolls_until_its_last_item_is_mid_view() {
+        // 100 rows of 30 px in a view of 600: scrolled all the way, the last row ends at the middle
         let tail = tail_lines(100, 30., 30., 600.);
-        assert_eq!(tail, 19);
-        assert_eq!((100 + tail) as f32 * 30. - 600., 99. * 30., "the last row's top is the view's top");
-        // a grouped grid: the last row of tiles is seven lines of 30 px and stays in view whole
-        assert_eq!(tail_lines(100, 30., 210., 600.), 13);
-        assert_eq!(tail_lines(20, 30., 30., 600.), 0, "a list that just fits does not scroll");
-        assert_eq!(tail_lines(3, 30., 30., 600.), 0);
+        assert_eq!((100 + tail) as f32 * 30. - 600., 100. * 30. - 300.);
+        assert_eq!(tail_lines(15, 30., 30., 600.), 10, "more than half a view: it scrolls up to the middle");
+        assert_eq!(tail_lines(10, 30., 30., 600.), 0, "half a view or less: nothing to scroll");
         assert_eq!(tail_lines(100, 30., 30., 0.), 0, "before the first layout");
         assert_eq!(tail_lines(100, 210., 210., 150.), 0, "a view lower than one tile");
     }
@@ -2157,6 +2160,10 @@ pub struct FolderView {
     grid_units_for: (usize, usize, usize, usize),
     /// The empty lines after the list's last one in this frame (see [`tail_lines`]).
     tail: usize,
+    /// A size change on its way: the scale it started from, and when.
+    zoom_from: Option<(f32, Instant)>,
+    /// The wheel's glide: where the list is going, where the last frame put it, and when that was.
+    glide: Option<(f32, f32, Instant)>,
     /// The Photos layout (`photos.rs`) and what it was made for: the listing's generation, the width and the target height in
     /// px, and how many picture shapes were known.
     photo_layout: Option<(PhotoKey, std::rc::Rc<photos::Layout>)>,
@@ -2839,6 +2846,8 @@ impl FolderView {
             grid_units: Default::default(),
             grid_units_for: (0, 0, 0, 0),
             tail: 0,
+            zoom_from: None,
+            glide: None,
             photo_layout: None,
             view_gen: 0,
             photo_aspects: HashMap::new(),
@@ -3184,13 +3193,14 @@ impl FolderView {
 
     /// Wraps `el` in a clipped WinUI slide+fade layer while a transition is active; returns `el` untouched when idle or off.
     fn wrap_nav_anim(&mut self, el: AnyElement, allow_horizontal: bool) -> AnyElement {
-        if !crate::settings::folder_animations().is_on() {
-            self.nav_anim = None;
-            return el;
-        }
         let Some((kind, serial, started)) = self.nav_anim else {
             return el;
         };
+        // (a layout change has its own fade, whatever was chosen for going between folders)
+        if kind != crate::nav_anim::NavTransition::Layout && !crate::settings::folder_animations().is_on() {
+            self.nav_anim = None;
+            return el;
+        }
         if !allow_horizontal && kind.is_horizontal() {
             self.nav_anim = None;
             return el;
@@ -3697,7 +3707,7 @@ impl FolderView {
                     .when(!selected && alternating && vi % 2 == 1, |d| d.bg(p.stripe()))
                     // the "Recent changes heatmap" (Sort and group menu), as in Details
                     .when_some(heat.filter(|_| !selected), |d, h| d.bg(h))
-                    .when(!selected, |d| d.hover(|s| s.bg(if alternating { p.stripe_hover() } else { p.hover })))
+                    .when(!selected, |d| d.hover(|s| s.bg(if alternating { p.stripe_hover() } else { p.hover_fill() }).border_color(p.hover_edge())))
                     .child(div().flex_shrink_0().relative().on_mouse_down(MouseButton::Left, cx.listener(|this, _: &MouseDownEvent, _, _| this.icon_hit = true)).child(download_marked(link_marked(
                         faded(picture, dim, row_icons.side),
                         row_icons.side,
@@ -6806,6 +6816,58 @@ impl FolderView {
     }
 
     /// Notes and returns the empty lines to put after the list's `lines` (see [`tail_lines`]), from the height it had in the last frame.
+    fn wheel(&mut self, ev: &gpui::ScrollWheelEvent, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        // wheel steps only: a touchpad's pixels are smooth already, Ctrl zooms and Shift goes sideways
+        let gpui::ScrollDelta::Lines(lines) = ev.delta else { return false };
+        if ev.modifiers.control || ev.modifiers.shift || lines.y == 0. || lines.x.abs() > lines.y.abs() {
+            return false;
+        }
+        let handle = self.scroll.0.borrow().base_handle.clone();
+        let max = f32::from(handle.max_offset().y);
+        if max <= 0. {
+            return false;
+        }
+        let now = f32::from(handle.offset().y);
+        let (to, at) = match self.glide {
+            Some((to, put, at)) if (put - now).abs() < 1. => (to, at),
+            _ => (now, Instant::now()),
+        };
+        let step = f32::from(ev.delta.pixel_delta(window.line_height()).y);
+        self.glide = Some(((to + step).clamp(-max, 0.), now, at));
+        cx.notify();
+        true
+    }
+
+    /// Moves the wheel's glide and a size change on by a frame.
+    fn step_motion(&mut self, window: &mut Window) {
+        if let Some((_, started)) = self.zoom_from {
+            if started.elapsed().as_secs_f32() >= ZOOM_SECS {
+                self.zoom_from = None;
+            }
+            window.request_animation_frame();
+        }
+        let Some((to, put, at)) = self.glide else { return };
+        let handle = self.scroll.0.borrow().base_handle.clone();
+        let mut offset = handle.offset();
+        let now = f32::from(offset.y);
+        // the keys, the scrollbar or a new folder moved the list: theirs wins
+        if (now - put).abs() >= 1. {
+            self.glide = None;
+            return;
+        }
+        let dt = at.elapsed().as_secs_f32().min(0.05);
+        let mut next = now + (to - now) * (1. - (-dt / GLIDE_SECS).exp());
+        if (to - next).abs() < 0.5 {
+            next = to;
+            self.glide = None;
+        } else {
+            self.glide = Some((to, next, Instant::now()));
+        }
+        offset.y = px(next);
+        handle.set_offset(offset);
+        window.request_animation_frame();
+    }
+
     fn list_tail(&mut self, lines: usize, line: Pixels, last: Pixels, cx: &App) -> usize {
         let on = cx.global::<crate::settings::Settings>().scroll_past_end;
         let view = self.scroll.0.borrow().last_item_size.filter(|_| on).map(|s| f32::from(s.item.height));
@@ -7327,7 +7389,7 @@ impl FolderView {
 
     fn grid_tile_w(&self) -> Pixels {
         match self.grid_style {
-            GridStyle::Tiles => px(GRID_SIZES[self.grid_size as usize].0),
+            GridStyle::Tiles => px(GRID_SIZES[self.grid_size as usize].0 * self.zoom_scale()),
             GridStyle::Cards => px(300.),
             GridStyle::List => px(self.list_tile_w),
             // (what is not a picture is drawn as the Grid's smallest tile)
@@ -7389,7 +7451,7 @@ impl FolderView {
         } else {
             &ROW_SIZES
         };
-        px(sizes[(self.row_size as usize).min(sizes.len() - 1)])
+        px(sizes[(self.row_size as usize).min(sizes.len() - 1)] * self.zoom_scale())
     }
 
     /// How many stops the layout panel's size slider shows for the layout on screen: one per size it has
@@ -7452,7 +7514,29 @@ impl FolderView {
         }
     }
 
+    /// What the size on screen is of the size chosen: 1, or on the way there just after a change.
+    fn zoom_scale(&self) -> f32 {
+        let Some((from, started)) = self.zoom_from else { return 1. };
+        let t = (started.elapsed().as_secs_f32() / ZOOM_SECS).min(1.);
+        // fast at first, settling gently
+        from + (1. - from) * (1. - (1. - t).powi(3))
+    }
+
+    /// Makes the change from the size index `was` to `now` of `sizes` a short glide.
+    fn glide_size(&mut self, sizes: &[f32], was: u8, now: u8) {
+        if was != now && crate::settings::animations() {
+            let at = |i: u8| sizes[(i as usize).min(sizes.len() - 1)];
+            self.zoom_from = Some((at(was) * self.zoom_scale() / at(now), Instant::now()));
+        }
+    }
+
     pub fn set_layout_size(&mut self, n: u8, cx: &mut Context<Self>) {
+        let grid: Vec<f32> = GRID_SIZES.iter().map(|g| g.0).collect();
+        match self.view_mode {
+            ViewMode::Details => self.glide_size(&ROW_SIZES, self.row_size, n),
+            ViewMode::Grid if self.grid_style == GridStyle::Tiles => self.glide_size(&grid, self.grid_size, n),
+            _ => {}
+        }
         match (self.view_mode, self.grid_style) {
             (ViewMode::Details, _) => self.row_size = n.min(ROW_SIZES.len() as u8 - 1),
             (ViewMode::Grid, GridStyle::Tiles | GridStyle::Photos) => self.grid_size = n.min(GRID_SIZES.len() as u8 - 1),
@@ -7789,6 +7873,11 @@ impl FolderView {
             let was_photos = self.photos();
             self.view_mode = m;
             self.grid_style = style;
+            self.zoom_from = None;
+            if crate::settings::animations() {
+                self.nav_anim_serial = self.nav_anim_serial.wrapping_add(1);
+                self.nav_anim = Some((crate::nav_anim::NavTransition::Layout, self.nav_anim_serial, Instant::now()));
+            }
             // Photos groups by month (the headers are its months); what it put on it takes off again on leaving, one the user chose stays.
             // A None the user chose in Photos stays None (issue 3848): it is not the same as never having chosen.
             if self.photos() && self.group == GroupBy::None && !self.photo_group_off {
@@ -8584,8 +8673,8 @@ impl FolderView {
             })
             // the "Recent changes heatmap" (Sort and group menu): the tile's whole box, under the hover
             .when_some(g.heat_now.filter(|_| !selected).and_then(|now| entry_heat(e, now, p.dark)), |d, h| d.bg(h))
-            .when(!selected && part.is_none(), |d| d.hover(|s| s.bg(hover)))
-            .when(!selected && part.is_some() && self.grid_hover.is_some_and(|(h, _)| h == vi), |d| d.bg(hover))
+            .when(!selected && part.is_none(), |d| d.hover(|s| s.bg(hover).border_color(p.hover_edge())))
+            .when(!selected && part.is_some() && self.grid_hover.is_some_and(|(h, _)| h == vi), |d| d.bg(hover).border_color(p.hover_edge()))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, ev: &MouseDownEvent, window, cx| this.on_row_mouse_down(vi, ev, window, cx)),
@@ -9577,7 +9666,7 @@ impl FolderView {
                 .cursor_pointer()
                 .aria_label("..")
                 .when(focused, |d| d.bg(p.selection).border_1().border_color(p.selection_border))
-                .when(!focused, |d| d.hover(|s| s.bg(p.hover)))
+                .when(!focused, |d| d.hover(|s| s.bg(p.hover_fill())))
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(|this, ev: &MouseDownEvent, window, cx| {
@@ -11630,7 +11719,7 @@ impl FolderView {
                 .items_center()
                 // Square, so the hover fills the cell to its edges.
                 .cursor_pointer()
-                .hover(|s| s.bg(p.hover))
+                .hover(|s| s.bg(p.hover_fill()))
                 .text_color(if active { p.text } else { p.text_secondary })
                 .when(right, |d| d.justify_end())
                 .overflow_hidden()
@@ -12333,7 +12422,10 @@ impl FolderView {
                 .aria_selected(selected)
                 .when(is_cursor, |d| d.aria_active_descendant())
                 .group("rowgrp")
-                .h(row_h)
+                // (a pixel short of its line: the rows' highlights stand apart, and the list's pitch stays `row_h`)
+                .h(row_h - px(1.))
+                .border_1()
+                .border_color(transparent_black())
                 // With a Name column of a set width (the Explorer look, or a width the user dragged) the row ends where its columns
                 // end, as in Explorer: what is right of them is the list's empty space, where a double click goes up and a press
                 // draws a selection box. It ran the list's whole width, and with few columns there was almost no empty space left
@@ -12342,8 +12434,7 @@ impl FolderView {
                 .px(px(4.))
                 // only the ends of a run of selected rows are rounded; the rows between them are square so the fill is one block
                 // (a row that is not selected keeps its rounded hover and stripes)
-                .when(!selected || !sel_above, |d| d.rounded_tl(theme::RADIUS_SM).rounded_tr(theme::RADIUS_SM))
-                .when(!selected || !sel_below, |d| d.rounded_bl(theme::RADIUS_SM).rounded_br(theme::RADIUS_SM))
+                .rounded(px(6.))
                 .items_center()
                 .text_size(list_text)
                 .relative()
@@ -12356,7 +12447,7 @@ impl FolderView {
                 .when(!selected && alternating && vi % 2 == 1, |d| d.bg(p.stripe()))
                 // the "Recent changes heatmap" (Sort and group menu): over the stripe, under the hover
                 .when_some(heat.filter(|_| !selected), |d, h| d.bg(h))
-                .when(!selected, |d| d.hover(|s| s.bg(if alternating { p.stripe_hover() } else { p.hover })))
+                .when(!selected, |d| d.hover(|s| s.bg(if alternating { p.stripe_hover() } else { p.hover_fill() }).border_color(p.hover_edge())))
                 // the keyboard cursor during a Ctrl+arrow walk: an inner accent ring laid over the row, so it never shifts the row's
                 // content or pill (issue 276), and a stronger accent wash on a selected row (see `focus_ring`)
                 .when(is_cursor && self.focus_walk, |d| {
@@ -12714,8 +12805,8 @@ impl FolderView {
                 .track_scroll(&self.scroll)
                 .flex_1()
                 .py_1()
-                .pl(px(6.))
-                .pr(px(6. + self.gutter()))
+                .pl(px(10.))
+                .pr(px(10. + self.gutter()))
                 .into_any_element()
         };
         // Keep Details column headers and scrollbars fixed in place while only the scrollable body slides and fades.
@@ -12745,7 +12836,26 @@ impl FolderView {
                 )
             })
             .flatten();
+        self.step_motion(window);
+        let wheel_on = list_body && cx.global::<crate::settings::Settings>().smooth_scroll;
         let this = cx.entity();
+        let wheel_view = this.clone();
+        let wheel_probe = canvas(
+            |bounds, window, _| window.insert_hitbox(bounds, gpui::HitboxBehavior::Normal),
+            move |_, hitbox, window, _| {
+                if !wheel_on {
+                    return;
+                }
+                window.on_mouse_event(move |ev: &gpui::ScrollWheelEvent, phase, window, cx| {
+                    // ahead of the list, which would jump by the whole step
+                    if phase == gpui::DispatchPhase::Capture && hitbox.should_handle_scroll(window) && wheel_view.update(cx, |v, cx| v.wheel(ev, window, cx)) {
+                        cx.stop_propagation();
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_full();
         let width_probe = canvas(
             move |bounds, window, cx| {
                 let changed = this.update(cx, |v, cx| {
@@ -12779,6 +12889,7 @@ impl FolderView {
             .size_full()
             .relative()
             .child(width_probe)
+            .child(wheel_probe)
             .children(header)
             .child(
                 div()
@@ -13412,7 +13523,7 @@ impl FolderView {
                 .border_1()
                 .border_color(p.border)
                 .cursor_pointer()
-                .hover(|s| s.bg(p.tile_hover))
+                .hover(|s| s.bg(p.hover_fill()).border_color(p.hover_edge()))
         };
         let section = |title: &'static str| div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(p.text).when(crate::i18n::active().is_rtl(), |d| d.flex()).child(title);
         let freedesktop = matches!(crate::settings::icon_theme(), crate::settings::IconThemePref::Freedesktop);
@@ -13568,7 +13679,7 @@ impl FolderView {
                         .border_1()
                         .border_color(transparent_black())
                         .cursor_pointer()
-                        .hover(|s| s.bg(p.hover))
+                        .hover(|s| s.bg(p.hover_fill()))
                         .child(
                             h_flex()
                                 .w(px(DL_NAME))
@@ -13610,7 +13721,7 @@ impl FolderView {
                                 .items_center()
                                 .justify_center()
                                 .rounded(theme::RADIUS_SM)
-                                .hover(|s| s.bg(p.hover))
+                                .hover(|s| s.bg(p.hover_fill()))
                                 .tooltip(|_, cx| rf_ui::tooltip::label(t!("Disk kullanımını göster"), cx))
                                 .on_click(cx.listener(move |_, _, _, cx| {
                                     cx.stop_propagation();
@@ -13703,7 +13814,7 @@ impl FolderView {
                                         .items_center()
                                         .justify_center()
                                         .rounded(theme::RADIUS_SM)
-                                        .hover(|s| s.bg(p.hover))
+                                        .hover(|s| s.bg(p.hover_fill()))
                                         .tooltip(|_, cx| rf_ui::tooltip::label(t!("Disk kullanımını göster"), cx))
                                         .on_click(cx.listener(move |_, _, _, cx| {
                                             cx.stop_propagation();
@@ -13909,7 +14020,7 @@ impl FolderView {
                     .text_sm()
                     .when(selected || checked, |d| d.bg(theme::selected_item(&p, cx)))
                     .when(selected, |d| d.child(home_reveal_probe(home_probe_view.clone())))
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .cursor_pointer()
                     .child(
                         div()
@@ -14111,7 +14222,7 @@ impl FolderView {
                     .cursor_pointer()
                     .text_color(if on { p.text } else { p.text_secondary })
                     .when(on, |d| d.bg(p.selection))
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(when.label())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.recent_when = when;
@@ -14133,7 +14244,7 @@ impl FolderView {
                     .cursor_pointer()
                     .text_color(if on { p.text } else { p.text_secondary })
                     .when(on, |d| d.bg(p.selection))
-                    .hover(|s| s.bg(p.hover))
+                    .hover(|s| s.bg(p.hover_fill()))
                     .child(size.label())
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.recent_size = size;
@@ -14269,7 +14380,7 @@ impl FolderView {
                                         .text_xs()
                                         .text_color(p.text_secondary)
                                         .cursor_pointer()
-                                        .hover(|s| s.bg(p.hover).text_color(p.text))
+                                        .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                                         .tooltip(|_, cx| {
                                             rf_ui::tooltip::label(t!("Listeyi boşaltır; Windows'un kendi son kullanılanlar listesine dokunulmaz"), cx)
                                         })
@@ -14298,7 +14409,7 @@ impl FolderView {
                                                 .bg(p.accent)
                                                 .text_color(p.accent_text)
                                                 .cursor_pointer()
-                                                .hover(|s| s.bg(p.hover).text_color(p.text))
+                                                .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                                                 .child(t!("Listeden kaldır"))
                                                 .on_click(cx.listener(move |this, _, _, cx| {
                                                     let items = selected_removals.clone();
@@ -14326,7 +14437,7 @@ impl FolderView {
                                                 .text_xs()
                                                 .text_color(p.text_secondary)
                                                 .cursor_pointer()
-                                                .hover(|s| s.bg(p.hover).text_color(p.text))
+                                                .hover(|s| s.bg(p.hover_fill()).text_color(p.text))
                                                 .child(t!("Seçimi temizle"))
                                                 .on_click(cx.listener(|this, _, _, cx| {
                                                     this.recent_selected.clear();
@@ -15677,7 +15788,7 @@ fn static_column(
                 // still stands out from the shaded rows
                 let alternating = cx.global::<crate::settings::Settings>().alternating_rows;
                 let single_click = cx.global::<crate::settings::Settings>().single_click;
-                let hover = if alternating { pal.stripe_hover() } else { pal.hover };
+                let hover = if alternating { pal.stripe_hover() } else { pal.hover_fill() };
                 let row_icons = icons::RowIcons::new(cx.global::<crate::settings::Settings>(), pal.dark, px(COL_ROW_H));
                 let images = view.read(cx).images.clone();
                 // Settings › "Colour file names by type" (issue 2324)

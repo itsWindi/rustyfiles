@@ -223,7 +223,7 @@ impl Preview {
                 .py_1p5()
                 .rounded(theme::RADIUS_SM)
                 .bg(p.hover)
-                .hover(|s| s.bg(p.pressed))
+                .hover(|s| s.bg(p.press_fill()))
                 .cursor_pointer()
                 .text_sm()
                 .child(t!("Hash hesapla (MD5, SHA…)"))

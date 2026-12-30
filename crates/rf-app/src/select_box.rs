@@ -699,7 +699,7 @@ impl Render for SelectView {
                 row.px_3()
                     .rounded(px(4.))
                     .when(!disabled && pos == self.hl, |d| d.bg(p.hover))
-                    .when(!disabled, |d| d.active(|s| s.bg(p.pressed)))
+                    .when(!disabled, |d| d.active(|s| s.bg(p.press_fill())))
                     .child(label)
                     .child(
                         div()
